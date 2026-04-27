@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import './globals.css'
-import { Inter } from "next/font/google";
+import { Inter, Orbitron } from "next/font/google";
 import { cn } from "@/lib/utils";
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
+const orbitron = Orbitron({subsets:['latin'],variable:'--font-primary'});
+const inter = Inter({subsets:['latin'],variable:'--font-secondary'});
 
 export const metadata: Metadata = {
   title: 'Axion AI',
@@ -16,8 +17,10 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={cn("font-sans", inter.variable)}>
-      <body>{children}</body>
+    <html lang="en" className={cn("font-sans", orbitron.variable, inter.variable)}>
+      <body suppressHydrationWarning>
+        {children}
+        </body>
     </html>
   )
 }

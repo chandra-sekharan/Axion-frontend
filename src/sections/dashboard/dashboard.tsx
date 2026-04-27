@@ -1,0 +1,35 @@
+'use client'
+
+import DashboardSidebar from '@/src/components/dashboard/DashboardSidebar'
+import DashboardWorkspace from '@/src/components/dashboard/DashboardWorkspace'
+import PromptComposer from '@/src/components/dashboard/PromptComposer'
+
+export default function DashboardSection() {
+  return (
+    <div className='min-h-screen bg-[#111114] px-4 py-6 md:px-3 md:py-4'>
+      <div className='mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1500px] gap-4'>
+        <div className='basis-[18%] pb-4'>
+          <DashboardSidebar />
+        </div>
+
+        <div className='basis-[90%]'>
+          <div className='flex min-h-[calc(100vh-2rem)] flex-col rounded-[15px] border border-[#29292C] bg-[#131316] p-4' style={{backgroundImage: "url('/background.png')", backgroundSize: 'cover', backgroundPosition: 'center'}}>
+            <div className='mt-auto mb-4 flex flex-col items-center justify-center gap-6'>
+              <div className='w-full max-w-[50%] text-center'>
+                <h1 className='font-primary text-3xl font-bold text-white mb-2'>
+                  Build Apps with Axion
+                </h1>
+                <p className='font-secondary text-md text-[#5d5d6a]'>
+                  Create Stunning Desktop Apps with AI-Powered Workflows
+                </p>
+              </div>
+              <div className='w-full max-w-[50%]'>
+                <PromptComposer />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

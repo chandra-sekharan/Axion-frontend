@@ -1,0 +1,140 @@
+import { create } from 'zustand';
+import { useUserStore } from './useUserStore';
+import handleChunk from '../lib/handleChunk';
+import transformToUIFormat from '@/lib/handleTransform';
+
+type User = {
+  id: string;
+  username: string;
+  email: string;
+};
+
+type Project = {
+  id: string;
+  name: string;
+  user: User;
+  initialPrompt: string;
+  type: string;
+};
+
+type MessageObject = {
+  projectId: string;
+  messages: {
+    role: string;
+    content: any;
+  }[];
+};
+
+
+type generatedProjectState = {
+    isLoading: boolean;
+    error: string | null;
+    generatedProject: {
+        user: User;
+        project: Project;
+        messageObjects: MessageObject[];
+    } | null;
+  getGeneratedProject: (projectId: string) => Promise<generatedProjectState['generatedProject']>
+  generateApplication: ({ projectId , projectName , type  , messages }: { projectId: string; projectName: string; type: string; messages: { role: string; content: any }[]}) => Promise<void>
+  updateGeneratedProject: ({ projectId, projectName, messages }: { projectId: string; projectName: string; messages: { role: string; content: any }[] }) => Promise<void>
+}            
+
+
+export const useGenerateStore = create<generatedProjectState>((set) =>({
+
+    isLoading: false,
+    error: null,
+    generatedProject: null,
+    
+    getGeneratedProject: async (projectId) => {
+      try {
+        set({ isLoading: true, error: null })
+        const token = useUserStore.getState().token
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/${projectId}`, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
+
+        const data = await res.json()
+        const formattedData = transformToUIFormat(data)
+        set({ generatedProject: formattedData, isLoading: false })
+        return formattedData
+      } catch (err) {
+        console.error(err)
+        set({ error: 'Failed to generate project', isLoading: false })
+        return null
+      }
+    },
+
+
+    generateApplication: async ({ projectId, projectName, type, messages }) => {
+      try {
+        set({ isLoading: true })
+
+        const token = useUserStore.getState().token
+
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/generate`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ projectId, projectName, type, messages }),
+        })
+
+        const reader:any = res.body?.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ""
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+          const parts = buffer.split("\n")
+          for (let i = 0; i < parts.length - 1; i++) {
+            const chunk = JSON.parse(parts[i])
+            const newMessage = handleChunk(chunk)
+            set((state) => ({
+              generatedProject: {
+                ...state.generatedProject!,
+                messageObjects: [
+                  ...state.generatedProject!.messageObjects,
+                  {
+                    projectId: chunk.projectId,
+                    messages: [newMessage],
+                  },
+                ],
+              },
+            }))
+
+          }
+
+          buffer = parts[parts.length - 1]
+        }
+
+        set({ isLoading: false })
+      } catch (err) {
+        set({ error: "Streaming failed", isLoading: false })
+      }
+    },
+
+    updateGeneratedProject: async ({projectId, projectName, messages}) => {
+      try {
+        set({ isLoading: true, error: null })
+        const token = useUserStore.getState().token 
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/update`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ projectId, projectName, messages })
+        })
+        const data = await res.json()
+        set({ generatedProject: data, isLoading: false })
+      } catch (err) {
+        console.error(err)
+        set({ error: 'Failed to update project', isLoading: false })
+        }
+    }
+}))
+
