@@ -1,11 +1,15 @@
 import { create } from "zustand"
-import { useUserStore } from "./useuserStore"
+import { useUserStore } from "./useUserStore"
 
 type Project = {
   id: string
   name: string
   initialPrompt: string
   type: string
+}
+
+type ApiProject = Project & {
+  _id?: string
 }
 
 type ProjectState = {
@@ -31,23 +35,29 @@ export const useProjectStore = create<ProjectState>((set) => ({
   isLoading: false,
   error: null,
 
-  fetchProjects: async () => {
+  fetchProjects: async (userId) => {
     set({ isLoading: true, error: null })
 
     try {
       const token = useUserStore.getState().token
-      const userId = useUserStore.getState().user?.id
-
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/projects/${userId}`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/projects/${userId}`, {
         headers: {
           Authorization: `Bearer ${token}`
         }
       })
 
       const data = await res.json()
+      const normalizedProjects = Array.isArray(data)
+        ? data.map((project: ApiProject) => ({
+            id: project.id ?? project._id ?? "",
+            name: project.name,
+            initialPrompt: project.initialPrompt,
+            type: project.type
+          }))
+        : []
 
       set({
-        projects: data.projects || [],
+        projects: normalizedProjects,
         isLoading: false
       })
     } catch (err) {
@@ -62,6 +72,7 @@ export const useProjectStore = create<ProjectState>((set) => ({
 
     try {
       const token = useUserStore.getState().token
+      const userId = useUserStore.getState().user?.id
 
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/create`, {
         method: "POST",
@@ -69,11 +80,20 @@ export const useProjectStore = create<ProjectState>((set) => ({
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify(projectData)
+        body: JSON.stringify({
+          userId,
+          type: projectData.type,
+          prompt: projectData.initialPrompt
+        })
       })
 
       const data = await res.json()
-      const newProject = data.project
+      const newProject = {
+        id: data.id ?? data._id ?? "",
+        name: data.name ?? projectData.name,
+        initialPrompt: data.initialPrompt ?? projectData.initialPrompt,
+        type: data.type ?? projectData.type
+      }
 
       set((state) => ({
         projects: [...state.projects, newProject],

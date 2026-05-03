@@ -1,9 +1,12 @@
 'use client'
 
-import { Chrome, Github, X } from 'lucide-react'
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Chrome, Github, X, Loader } from 'lucide-react'
 
 import { Button } from '@/src/components/ui/button'
 import { Input } from '@/src/components/ui/input'
+import { useUserStore } from '@/store/useUserStore'
 
 type AuthMode = 'signup' | 'signin'
 
@@ -15,9 +18,50 @@ interface AuthModalProps {
 }
 
 export default function AuthModal({ mode, open, onClose, onModeChange }: AuthModalProps) {
+  const router = useRouter()
+  const login = useUserStore((state) => state.login)
+  const register = useUserStore((state) => state.register)
+  const isLoading = useUserStore((state) => state.isLoading)
+
+  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+
   if (!open) return null
 
   const isSignup = mode === 'signup'
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setError('')
+
+        try {
+          const response = isSignup
+            ? await register(username, email, password)
+            : await login(email, password)
+
+          if (response.status === 200) {
+            setUsername('')
+            setEmail('')
+            setPassword('')
+            setError('')
+            onClose()
+            router.push('/dashboard')
+          } else {
+            setError(response.message || 'Something went wrong. Please try again.')
+          }
+
+        } catch (err) {
+          const errorMessage =
+            err instanceof Error
+              ? err.message
+              : 'Authentication failed. Please try again.'
+
+          setError(errorMessage)
+          console.error('Auth error:', err)
+        }
+      }
 
   return (
     <div
@@ -44,29 +88,54 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
             {isSignup ? 'Create your workspace' : 'Welcome back'}
           </h2>
 
-          <div className='mt-5 space-y-2.5'>
-            {isSignup ? (
-              <Input
-                type='text'
-                placeholder='Username'
-                className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white placeholder:text-white/28 focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0'
-              />
-            ) : null}
-            <Input
-              type='email'
-              placeholder='Email'
-              className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white placeholder:text-white/28 focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0'
-            />
-            <Input
-              type='password'
-              placeholder='Password'
-              className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white placeholder:text-white/28 focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0'
-            />
-          </div>
+          {error && (
+            <div className='mt-4 rounded-lg bg-red-500/10 border border-red-500/30 p-3'>
+              <p className='text-sm text-red-400'>{error}</p>
+            </div>
+          )}
 
-          <Button className='mt-4 h-9 w-full rounded-[6px] border border-white/6 bg-white text-sm text-black font-secondary hover:bg-white/92'>
-            {isSignup ? 'Get Started' : 'Sign In'}
-          </Button>
+          <form onSubmit={handleSubmit} className='mt-5'>
+            <div className='space-y-2.5'>
+              {isSignup ? (
+                <Input
+                  type='text'
+                  placeholder='Username'
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  disabled={isLoading}
+                  className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white placeholder:text-white/28 focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
+                />
+              ) : null}
+              <Input
+                type='email'
+                required
+                placeholder='Email'
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={isLoading}
+                className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white placeholder:text-white/28 focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
+              />
+              <Input
+                type='password'
+                required
+                placeholder='Password'
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
+                className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white placeholder:text-white/28 focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
+              />
+            </div>
+
+            <Button
+              type='submit'
+              disabled={isLoading}
+              className='mt-4 h-9 w-full rounded-[6px] border border-white/6 bg-white text-sm text-black font-secondary hover:bg-white/92 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
+            >
+              {isLoading && <Loader className='h-4 w-4 animate-spin' />}
+              {isSignup ? 'Get Started' : 'Sign In'}
+            </Button>
+          </form>
 
           <div className='my-4 flex items-center gap-3'>
             <div className='h-px flex-1 bg-white/8' />
@@ -76,15 +145,19 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
 
           <div className='space-y-3'>
             <Button
+              type='button'
+              disabled={isLoading}
               variant='outline'
-              className='h-9 w-full rounded-[6px] border-white/8 bg-[#fefeff1a] text-sm font-secondary text-white hover:bg-[#ffffff24]'
+              className='h-9 w-full rounded-[6px] border-white/8 bg-[#fefeff1a] text-sm font-secondary text-white hover:bg-[#ffffff24] disabled:opacity-50'
             >
               <Chrome className='h-4 w-4' />
               {isSignup ? 'Sign up with Google' : 'Continue with Google'}
             </Button>
             <Button
+              type='button'
+              disabled={isLoading}
               variant='outline'
-              className='h-9 w-full rounded-[6px] border-white/8 bg-[#fefeff1a] text-sm font-secondary text-white hover:bg-[#ffffff24]'
+              className='h-9 w-full rounded-[6px] border-white/8 bg-[#fefeff1a] text-sm font-secondary text-white hover:bg-[#ffffff24] disabled:opacity-50'
             >
               <Github className='h-4 w-4' />
               {isSignup ? 'Sign up with GitHub' : 'Continue with GitHub'}
@@ -95,7 +168,13 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
             {isSignup ? 'Already have an account?' : "Don't have an account?"}{' '}
             <button
               type='button'
-              onClick={() => onModeChange(isSignup ? 'signin' : 'signup')}
+              onClick={() => {
+                onModeChange(isSignup ? 'signin' : 'signup')
+                setError('')
+                setUsername('')
+                setEmail('')
+                setPassword('')
+              }}
               className='text-white transition hover:opacity-75'
             >
               {isSignup ? 'Sign in' : 'Create one'}

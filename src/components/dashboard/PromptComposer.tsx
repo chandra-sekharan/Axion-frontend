@@ -1,9 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-
 import { ChevronsUpDown, Mic, Plus, SendHorizonal } from 'lucide-react'
-
 import { Button } from '@/src/components/ui/button'
 
 const modelOptions = ['GPT-4.1 Mini', 'Claude 3.5 Sonnet', 'Llama 3.1', 'Gemini Flash']
@@ -15,7 +13,15 @@ const placeholderTexts = [
   'Make a portfolio website...'
 ]
 
-export default function PromptComposer() {
+type PromptComposerProps = {
+  onSubmit?: (prompt: string) => Promise<void> | void
+  isSubmitting?: boolean
+}
+
+export default function PromptComposer({
+  onSubmit,
+  isSubmitting = false
+}: PromptComposerProps) {
   const [prompt, setPrompt] = useState('')
   const [isListening, setIsListening] = useState(false)
   const [displayedPlaceholder, setDisplayedPlaceholder] = useState('')
@@ -94,12 +100,30 @@ export default function PromptComposer() {
     recognition.start()
   }
 
+  const handleSubmit = async () => {
+    const trimmedPrompt = prompt.trim()
+    if (!trimmedPrompt || isSubmitting) {
+      return
+    }
+
+    await onSubmit?.(trimmedPrompt)
+    setPrompt('')
+  }
+
+  const handleKeyDown = async (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      await handleSubmit()
+    }
+  }
+
   return (
     <div className='rounded-[18px] bg-[#19191c] p-2'>
       <div className='flex flex-col gap-1 bg-[#2b2b30] rounded-[14px] p-2'>
         <textarea
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder={displayedPlaceholder}
           className='min-h-[76px] w-full resize-none rounded-[14px] bg-[#2b2b30] px-4 pt-3 pb-1 font-secondary text-sm leading-6 text-white outline-none placeholder:text-white/42'
         />
@@ -139,9 +163,14 @@ export default function PromptComposer() {
             >
               <Mic className="h-4 w-4" strokeWidth={2} />
             </button>
-            <Button className='h-9 rounded-[14px] bg-[#404048] px-5 font-secondary text-sm text-white hover:bg-gray-200'>
-            <SendHorizonal className='h-4 w-4' />
-            Build Now
+            <Button
+              type='button'
+              onClick={handleSubmit}
+              disabled={!prompt.trim() || isSubmitting}
+              className='h-9 rounded-[14px] bg-[#404048] px-5 font-secondary text-sm text-white hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60'
+            >
+              <SendHorizonal className='h-4 w-4' />
+              {isSubmitting ? 'Building...' : 'Build Now'}
             </Button>
           </div>
         </div>

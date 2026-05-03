@@ -1,15 +1,19 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
+import Link from 'next/link'
 import { ChevronDown, FolderKanban, LayoutGrid, PanelsTopLeft, Search, Settings } from 'lucide-react'
 
 const menuItems = [
-  { label: 'Dashboard', icon: LayoutGrid },
-  { label: 'Projects', icon: FolderKanban },
-  { label: 'Templates', icon: PanelsTopLeft },
-  { label: 'Settings', icon: Settings },
+  { label: 'Dashboard', icon: LayoutGrid, href: '/dashboard' },
+  { label: 'Projects', icon: FolderKanban, href: '/projects' },
+  { label: 'Templates', icon: PanelsTopLeft, href: '/templates' },
+  { label: 'Settings', icon: Settings, href: '/settings' },
 ]
 
 export default function DashboardSidebar() {
+  const pathname = usePathname()
+
   return (
     <aside className='flex h-full min-h-[calc(100vh-8rem)] w-full flex-col justify-between rounded-[20px] bg-[#111114]'>
       <div>
@@ -32,14 +36,14 @@ export default function DashboardSidebar() {
         </div>
 
         <nav className='mt-5 space-y-2'>
-          {menuItems.map((item, index) => {
+          {menuItems.map((item) => {
             const Icon = item.icon
-            const isActive = index === 0
+            const isActive = pathname === item.href
 
             return (
-              <button
+              <Link
                 key={item.label}
-                type='button'
+                href={item.href}
                 className={`flex w-full items-center gap-3 rounded-[8px] p-[8px] text-left transition ${
                   isActive ? 'bg-[#2b2b30] text-white' : 'text-[#a3a3ac] hover:bg-white/[0.03] hover:text-white'
                 }`}
@@ -50,7 +54,7 @@ export default function DashboardSidebar() {
                 <span className='font-secondary text-[13px]'>
                   {item.label}
                 </span>
-              </button>
+              </Link>
             )
           })}
         </nav>

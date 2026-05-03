@@ -36,15 +36,28 @@ export const useUserStore = create<UserState>()(
           })
 
           const data = await res.json()
-
+            console.log('Login response:', res)
           set({
             user: data.user,
             token: data.token,
             isLoading: false
           })
+
+          return {
+            status: res.status,
+            isAutenticated: res.status === 200,
+            message: res.statusText || "Login successful"
+          }
+
         } catch (err) {
           console.error("Login failed", err)
           set({ isLoading: false })
+
+          return {
+            status: 500,
+            message: err.message || "Login failed" 
+          }
+
         }
       },
 
@@ -67,9 +80,22 @@ export const useUserStore = create<UserState>()(
             token: data.token,
             isLoading: false
           })
+
+          return {
+            status: res.status,
+            isAutenticated: res.status === 200,
+            message: res.statusText || "Registration successful"
+          }
+
         } catch (err) {
           console.error("Register failed", err)
           set({ isLoading: false })
+
+          return {
+            status: 500,
+            message: err.message || "Registration failed" 
+          }
+
         }
       },
 

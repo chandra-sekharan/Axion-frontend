@@ -1,93 +1,44 @@
-import React, { useState } from "react";
+"use client";
 
-type FileNode = {
-  type: "file";
-  content: string;
+import React from "react";
+import { FileCode2 } from "lucide-react";
+
+type FileTreeProps = {
+  files: string[];
+  selectedPath?: string | null;
+  onSelect: (filePath: string) => void;
 };
 
-type FolderNode = {
-  type: "folder";
-  children: Record<string, NodeType>;
-};
-
-type NodeType = FileNode | FolderNode;
-
-type Props = {
-  tree: Record<string, NodeType>;
-  onSelect: (filePath: string, content: string) => void;
-  basePath?: string;
-};
-
-const FileTree: React.FC<Props> = ({ tree, onSelect, basePath = "" }) => {
+const FileTree: React.FC<FileTreeProps> = ({ files, selectedPath, onSelect }) => {
   return (
-    <div>
-      {Object.entries(tree).map(([name, node]) => (
-        <TreeNode
-          key={name}
-          name={name}
-          node={node}
-          path={`${basePath}/${name}`}
-          onSelect={onSelect}
-        />
-      ))}
-    </div>
-  );
-};
-
-type TreeNodeProps = {
-  name: string;
-  node: NodeType;
-  path: string;
-  onSelect: (filePath: string, content: string) => void;
-};
-
-const TreeNode: React.FC<TreeNodeProps> = ({
-  name,
-  node,
-  path,
-  onSelect,
-}) => {
-  const [isOpen, setIsOpen] = useState(true);
-
-  if (node.type === "file") {
-    return (
-      <div
-        style={{
-          paddingLeft: "16px",
-          cursor: "pointer",
-        }}
-        onClick={() => onSelect(path, node.content)}
-      >
-        📄 {name}
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ paddingLeft: "8px" }}>
-      <div
-        style={{
-          cursor: "pointer",
-          fontWeight: "bold",
-        }}
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        {isOpen ? "📂" : "📁"} {name}
+    <div className="h-full overflow-y-auto bg-[#181818] text-[#d4d4d4]">
+      <div className="border-b border-[#2d2d2d] px-4 py-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8b949e]">
+          Files
+        </h3>
       </div>
 
-      {isOpen && (
-        <div style={{ marginLeft: "12px" }}>
-          {Object.entries(node.children).map(([childName, childNode]) => (
-            <TreeNode
-              key={childName}
-              name={childName}
-              node={childNode}
-              path={`${path}/${childName}`}
-              onSelect={onSelect}
-            />
-          ))}
-        </div>
-      )}
+      <div className="py-2">
+        {files.map((filePath) => {
+          const isSelected = selectedPath === filePath;
+
+          return (
+            <button
+              key={filePath}
+              type="button"
+              onClick={() => onSelect(filePath)}
+              className={`flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition ${
+                isSelected
+                  ? "bg-[#37373d] text-white"
+                  : "text-[#c5c5c5] hover:bg-[#252526] hover:text-white"
+              }`}
+            >
+              <FileCode2 size={16} className="shrink-0 text-[#8b949e]" />
+              <span className="truncate">{filePath}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };

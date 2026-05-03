@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useUserStore } from './useUserStore';
 import handleChunk from '../lib/handleChunk';
-import transformToUIFormat from '@/lib/handleTransform';
+import { transformToUIFormat } from '@/lib/handleTransform';
 
 type User = {
   id: string;
@@ -50,7 +50,7 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
       try {
         set({ isLoading: true, error: null })
         const token = useUserStore.getState().token
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/${projectId}`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/${projectId}`, {
           headers: {
             Authorization: `Bearer ${token}`
           }
@@ -58,7 +58,14 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
 
         const data = await res.json()
         const formattedData = transformToUIFormat(data)
-        set({ generatedProject: formattedData, isLoading: false })
+        set({ 
+          generatedProject: {
+            project: data.project,
+            user: data.user,
+            messageObjects: formattedData,
+          },
+          isLoading: false 
+        })
         return formattedData
       } catch (err) {
         console.error(err)
@@ -125,12 +132,13 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/update`, {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${token}`
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
           },
           body: JSON.stringify({ projectId, projectName, messages })
         })
         const data = await res.json()
-        set({ generatedProject: data, isLoading: false })
+        set({ generatedProject: transformToUIFormat(data), isLoading: false })
       } catch (err) {
         console.error(err)
         set({ error: 'Failed to update project', isLoading: false })

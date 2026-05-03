@@ -1,0 +1,110 @@
+"use client";
+
+import React, { useEffect, useRef } from "react";
+import { EditorState } from "@codemirror/state";
+import { EditorView, basicSetup } from "codemirror";
+import { javascript } from "@codemirror/lang-javascript";
+import { python } from "@codemirror/lang-python";
+import { html } from "@codemirror/lang-html";
+import { css } from "@codemirror/lang-css";
+import { json } from "@codemirror/lang-json";
+import { xml } from "@codemirror/lang-xml";
+import { markdown } from "@codemirror/lang-markdown";
+import { oneDark } from "@codemirror/theme-one-dark";
+
+interface CodeEditorProps {
+  filePath: string;
+  content: string;
+  onChange?: (content: string) => void;
+  readOnly?: boolean;
+}
+
+const getLanguageExtension = (filePath: string) => {
+  const ext = filePath.split(".").pop()?.toLowerCase();
+
+  switch (ext) {
+    case "js":
+    case "jsx":
+      return javascript({ jsx: true });
+    case "ts":
+    case "tsx":
+      return javascript({ jsx: true });
+    case "py":
+      return python();
+    case "html":
+      return html();
+    case "css":
+      return css();
+    case "json":
+      return json();
+    case "xml":
+      return xml();
+    case "md":
+      return markdown();
+    default:
+      return [];
+  }
+};
+
+const CodeEditor: React.FC<CodeEditorProps> = ({
+  filePath,
+  content,
+  onChange,
+  readOnly = false,
+}) => {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView | null>(null);
+
+  useEffect(() => {
+    if (!editorRef.current) return;
+
+    // Clean up previous editor
+    if (viewRef.current) {
+      viewRef.current.destroy();
+    }
+
+    // Create new editor
+    const state = EditorState.create({
+      doc: content,
+      extensions: [
+        basicSetup,
+        getLanguageExtension(filePath),
+        oneDark,
+        ...(onChange
+          ? [
+              EditorView.updateListener.of((update) => {
+                if (update.docChanged) {
+                  onChange(update.state.doc.toString());
+                }
+              }),
+            ]
+          : []),
+        EditorView.editable.of(!readOnly),
+      ],
+    });
+
+    const view = new EditorView({
+      state,
+      parent: editorRef.current,
+    });
+
+    viewRef.current = view;
+
+    return () => {
+      view.destroy();
+    };
+  }, [filePath, content, onChange, readOnly]);
+
+  return (
+    <div
+      ref={editorRef}
+      className="w-full h-full bg-slate-950 text-slate-200"
+      style={{
+        fontSize: "14px",
+        fontFamily: 'ui-monospace, SFMono-Regular, "SF Mono", monospace',
+      }}
+    />
+  );
+};
+
+export default CodeEditor;
