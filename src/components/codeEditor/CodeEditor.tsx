@@ -46,6 +46,59 @@ const getLanguageExtension = (filePath: string) => {
   }
 };
 
+const fullHeightEditorTheme = EditorView.theme({
+  "&": {
+    height: "100%",
+    backgroundColor: "#111217",
+    color: "#d6d8e1",
+  },
+  ".cm-editor": {
+    backgroundColor: "#111217",
+  },
+  ".cm-scroller, .cm-gutters, .cm-gutters.cm-gutters-before": {
+    backgroundColor: "#111217",
+  },
+  ".cm-scroller": {
+    overflow: "auto",
+    minHeight: "100%",
+  },
+  ".cm-content, .cm-gutter": {
+    minHeight: "100%",
+  },
+  ".cm-content": {
+    padding: "20px 0 28px",
+    caretColor: "#d8c8ff",
+  },
+  ".cm-line": {
+    padding: "0 20px",
+  },
+  ".cm-activeLine": {
+    backgroundColor: "rgba(183, 140, 255, 0.08)",
+  },
+  ".cm-activeLineGutter": {
+    backgroundColor: "rgba(183, 140, 255, 0.08)",
+  },
+  ".cm-gutters": {
+    borderRight: "1px solid rgba(255,255,255,0.05)",
+    color: "rgba(255,255,255,0.28)",
+  },
+  ".cm-gutters.cm-gutters-before": {
+    backgroundColor: "#111217",
+  },
+  ".cm-gutter": {
+    backgroundColor: "#111217",
+  },
+  ".cm-lineNumbers .cm-gutterElement": {
+    color: "rgba(255,255,255,0.28)",
+  },
+  ".cm-selectionBackground, ::selection": {
+    backgroundColor: "rgba(183, 140, 255, 0.24) !important",
+  },
+  ".cm-cursor": {
+    borderLeftColor: "#d8c8ff",
+  },
+});
+
 const CodeEditor: React.FC<CodeEditorProps> = ({
   filePath,
   content,
@@ -70,6 +123,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
         basicSetup,
         getLanguageExtension(filePath),
         oneDark,
+        fullHeightEditorTheme,
         ...(onChange
           ? [
               EditorView.updateListener.of((update) => {
@@ -98,7 +152,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
   return (
     <div
       ref={editorRef}
-      className="w-full h-full bg-slate-950 text-slate-200"
+      className="h-full w-full bg-[#111217] text-slate-200"
       style={{
         fontSize: "14px",
         fontFamily: 'ui-monospace, SFMono-Regular, "SF Mono", monospace',

@@ -7,7 +7,7 @@ import PromptComposer from '@/src/components/dashboard/PromptComposer'
 export default function DashboardSection() {
   return (
     <div className='min-h-screen bg-[#111114] px-4 py-6 md:px-3 md:py-4'>
-      <div className='mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1500px] gap-4'>
+      <div className='mx-auto flex min-h-[calc(100vh-4rem)] gap-4'>
         <div className='basis-[18%] pb-4'>
           <DashboardSidebar />
         </div>

@@ -1,28 +1,32 @@
 "use client";
 
 import React from "react";
+import { Bot, Sparkles } from "lucide-react";
 
 const ChatArea = ({ messages = [], loading = false }: any) => {
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-800 border-b border-slate-700">
-      <div className="flex flex-col gap-4 p-4">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden border border-[#28282A] bg-[#121318]">
+      <div className="border-b border-[#28282A] px-4 py-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/36">
+          Conversation
+        </p>
+        <p className="mt-1 text-sm text-white/78">Project thread</p>
+      </div>
 
-        {/* Empty */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-4">
         {messages.length === 0 && !loading && (
-          <div className="flex items-center justify-center h-full text-slate-400">
+          <div className="flex h-full min-h-[160px] items-center justify-center text-slate-400">
             <div className="text-center">
-              <p className="text-sm font-medium">No messages yet</p>
-              <p className="text-xs text-slate-500">
-                Start by writing a prompt below
-              </p>
+              <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.04] text-white/46">
+                <Sparkles size={16} />
+              </div>
+              <p className="text-sm font-medium text-white/76">No messages yet</p>
+              <p className="mt-1 text-xs text-white/38">Start by writing a prompt below</p>
             </div>
           </div>
         )}
 
-        {/* Messages */}
         {messages.map((item: any, index: number) => {
-
-          // 🟢 Chat message
           if (item.type === "chat") {
             const isUser = item.role === "user";
 
@@ -32,13 +36,23 @@ const ChatArea = ({ messages = [], loading = false }: any) => {
                 className={`flex ${isUser ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-xs px-4 py-2 rounded-lg ${
+                  className={`max-w-[88%] ${
                     isUser
-                      ? "bg-blue-600 text-white"
-                      : "bg-slate-700 text-slate-200"
+                      ? "bg-[#b78cff] px-3 py-2.5 text-[#1b1428]"
+                      : "border border-[#28282A] bg-[#181a20] px-3 py-3 text-slate-200"
                   }`}
                 >
-                  <p className="text-sm whitespace-pre-wrap">
+                  {!isUser && (
+                    <div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-white/34">
+                      <Bot size={12} />
+                      <span>Assistant</span>
+                    </div>
+                  )}
+                  <p
+                    className={`whitespace-pre-wrap text-sm leading-6 ${
+                      isUser ? "font-medium" : "text-white/80"
+                    }`}
+                  >
                     {item.text}
                   </p>
                 </div>
@@ -46,11 +60,10 @@ const ChatArea = ({ messages = [], loading = false }: any) => {
             );
           }
 
-          // 🟡 Progress message (tool running)
           if (item.type === "progress") {
             return (
               <div key={index} className="flex justify-start">
-                <div className="bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-xs italic">
+                <div className="max-w-[88%] border border-dashed border-[#3b3452] bg-[#17141f] px-3 py-2 text-xs italic text-[#cbb8f8]">
                   {item.text}
                 </div>
               </div>
@@ -60,25 +73,27 @@ const ChatArea = ({ messages = [], loading = false }: any) => {
           return null;
         })}
 
-        {/* Loading (assistant typing) */}
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-slate-700 px-4 py-2 rounded-lg">
+            <div className="border border-[#28282A] bg-[#181a20] px-3 py-2.5">
+              <div className="mb-2 flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-white/34">
+                <Bot size={12} />
+                <span>Assistant</span>
+              </div>
               <div className="flex gap-2">
-                <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" />
+                <span className="h-2 w-2 animate-bounce rounded-full bg-white/34" />
                 <span
-                  className="w-2 h-2 bg-slate-400 rounded-full animate-bounce"
+                  className="h-2 w-2 animate-bounce rounded-full bg-white/34"
                   style={{ animationDelay: "0.1s" }}
                 />
                 <span
-                  className="w-2 h-2 bg-slate-400 rounded-full animate-bounce"
+                  className="h-2 w-2 animate-bounce rounded-full bg-white/34"
                   style={{ animationDelay: "0.2s" }}
                 />
               </div>
             </div>
           </div>
         )}
-
       </div>
     </div>
   );

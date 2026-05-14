@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ChatArea from "@/src/components/codeEditor/ChatArea";
 import Editor from "@/src/components/codeEditor/Editor";
 import PromptComposer from "@/src/components/dashboard/PromptComposer";
@@ -27,6 +27,9 @@ type GeneratedItem =
     };
 
 const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
+  const composerRef = useRef<HTMLDivElement>(null);
+  const [composerHeight, setComposerHeight] = useState(0);
+
   const {
     generatedProject,
     isLoading,
@@ -43,7 +46,33 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
     void getGeneratedProject(projectId);
   }, [getGeneratedProject, projectId]);
 
+  useEffect(() => {
+    const composerNode = composerRef.current;
+    if (!composerNode) {
+      return;
+    }
+
+    const updateComposerHeight = () => {
+      setComposerHeight(composerNode.offsetHeight);
+    };
+
+    updateComposerHeight();
+
+    const resizeObserver = new ResizeObserver(() => {
+      updateComposerHeight();
+    });
+
+    resizeObserver.observe(composerNode);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []);
+
   const items = (generatedProject?.messageObjects ?? []) as unknown as GeneratedItem[];
+  const chatItems = (generatedProject?.messageObjects ?? []).filter((item: any) => {
+    return item.type === "chat" || item.type === "progress";
+  });
 
   const handlePromptSubmit = async (prompt: string) => {
     if (!generatedProject?.project) {
@@ -58,30 +87,24 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
   };
 
   return (
-    <div className="flex h-screen w-full bg-slate-900">
-      <div className="flex w-[30%] min-w-[360px] flex-col overflow-hidden border-r border-slate-700">
-        {error ? (
-          <div className="border-b border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-            {error}
+    <div className="box-border h-screen overflow-hidden bg-[#111114] pt-14 pb-4 pr-2">
+      <div className="mx-auto flex h-full min-h-0 gap-[5px] overflow-hidden">
+        <div className="relative flex h-full min-h-0 w-[28%] flex-col overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <div className="h-full min-h-0" style={{ paddingBottom: composerHeight }}>
+              <ChatArea messages={chatItems} loading={isLoading} />
+            </div>
           </div>
-        ) : null}
-
-        <ChatArea
-  messages={
-    generatedProject?.messageObjects?.filter(
-      (item) => item.type === "chat" || item.type === "progress"
-    ) || []
-  }
-  loading={isLoading}
-/>
-
-        <div className="flex-shrink-0 border-t border-slate-700 bg-slate-900 p-4">
-          <PromptComposer onSubmit={handlePromptSubmit} isSubmitting={isLoading} />
+          <div ref={composerRef} className="absolute inset-x-0 bottom-0 bg-[#111114]">
+            <PromptComposer onSubmit={handlePromptSubmit} isSubmitting={isLoading} />
+          </div>
         </div>
-      </div>
 
-      <div className="min-w-0 flex-1 overflow-hidden">
-        <Editor items={items} />
+        <div className="flex min-h-0 flex-1 basis-0 overflow-hidden">
+          <div className="h-full min-h-0 w-full overflow-hidden rounded-[15px] border border-[#28282A]">
+            <Editor items={items} />
+          </div>
+        </div>
       </div>
     </div>
   );

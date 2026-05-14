@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { FileCode2, Search, X } from "lucide-react";
 import FileTree from "./components/FileTree";
 import CodeEditor from "./CodeEditor";
 
@@ -25,8 +26,12 @@ interface EditorProps {
   onFileChange?: (filePath: string, content: string) => void;
 }
 
+type ExplorerMode = "files" | "search";
+
 const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
   const [selectedFile, setSelectedFile] = useState<string>("");
+  const [explorerMode, setExplorerMode] = useState<ExplorerMode>("files");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const fileMap = useMemo<Record<string, string>>(() => {
     return items.reduce<Record<string, string>>((accumulator, item) => {
@@ -39,6 +44,44 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
   }, [items]);
 
   const filePaths = useMemo(() => Object.keys(fileMap), [fileMap]);
+  const searchResults = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    if (!normalizedQuery) {
+      return [];
+    }
+
+    return filePaths
+      .map((filePath) => {
+        const content = fileMap[filePath] ?? "";
+        const normalizedPath = filePath.toLowerCase();
+        const normalizedFileName = filePath.split("/").pop()?.toLowerCase() ?? "";
+        const normalizedContent = content.toLowerCase();
+
+        const pathMatch = normalizedPath.includes(normalizedQuery);
+        const fileNameMatch = normalizedFileName.includes(normalizedQuery);
+        const contentIndex = normalizedContent.indexOf(normalizedQuery);
+
+        if (!pathMatch && !fileNameMatch && contentIndex === -1) {
+          return null;
+        }
+
+        const preview =
+          contentIndex >= 0
+            ? content
+                .slice(Math.max(0, contentIndex - 36), Math.min(content.length, contentIndex + 84))
+                .replace(/\s+/g, " ")
+                .trim()
+            : "Path match";
+
+        return {
+          filePath,
+          preview,
+          matchType: contentIndex >= 0 ? "code" : fileNameMatch ? "file" : "path",
+        };
+      })
+      .filter((result): result is NonNullable<typeof result> => Boolean(result));
+  }, [fileMap, filePaths, searchQuery]);
 
   useEffect(() => {
     if (filePaths.length === 0) {
@@ -63,20 +106,127 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
     onFileChange?.(selectedFile, newContent);
   };
 
-  return (
-    <div className="flex h-full bg-[#1e1e1e] text-[#d4d4d4]">
-      <div className="w-72 shrink-0 border-r border-[#2d2d2d]">
-        <FileTree files={filePaths} selectedPath={selectedFile} onSelect={setSelectedFile} />
-      </div>
+  const selectedFileBreadcrumb = selectedFile.split("/").join(" > ");
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {selectedFile ? (
-          <>
-            <div className="border-b border-[#2d2d2d] bg-[#181818] px-4 py-3">
-              <p className="truncate text-xs font-medium text-[#c5c5c5]">{selectedFile}</p>
+  return (
+    <div className="flex h-full bg-[#0f1013] text-[#d4d4d4]">
+      <div className="flex w-[240px] shrink-0 flex-col border-r border-[#202026] bg-[#111114]">
+        <div className="flex h-10 items-end border-b border-[#202026] px-3 gap-6">
+          <button
+            type="button"
+            onClick={() => setExplorerMode("files")}
+            className={`flex items-center gap-1 pb-2 text-[12px] font-medium transition ${
+              explorerMode === "files"
+                ? "border-b border-[#c9c2ff] text-white"
+                : "text-white/42 hover:text-white/72"
+            }`}
+          >
+            <FileCode2 size={14} />
+            Files
+          </button>
+          <button
+            type="button"
+            onClick={() => setExplorerMode("search")}
+            className={`flex items-center gap-1 pb-2 text-[12px] font-medium transition ${
+              explorerMode === "search"
+                ? "border-b border-[#c9c2ff] text-white"
+                : "text-white/42 hover:text-white/72"
+            }`}
+          >
+            <Search size={14} />
+            Search
+          </button>
+        </div>
+
+        {explorerMode === "files" ? (
+          <div className="min-h-0 flex-1">
+            <FileTree files={filePaths} selectedPath={selectedFile} onSelect={setSelectedFile} />
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col bg-[#111114]">
+            <div className="border-b border-[#202026] p-2">
+              <div className="flex items-center gap-2 border border-[#262833] bg-[#14151b] px-2">
+                <Search size={13} className="shrink-0 text-white/32" />
+                <input
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search files or code"
+                  className="h-9 w-full bg-transparent text-[12px] text-white outline-none placeholder:text-white/28"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-white/32 transition hover:text-white/72"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-auto bg-[#1e1e1e]">
+            <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+              {!searchQuery.trim() ? (
+                <div className="px-2 py-4 text-xs text-white/34">
+                  Search by file name, full path, or code inside a file.
+                </div>
+              ) : searchResults.length === 0 ? (
+                <div className="px-2 py-4 text-xs text-white/34">No results found.</div>
+              ) : (
+                <div className="space-y-1">
+                  {searchResults.map((result) => {
+                    const isSelected = result.filePath === selectedFile;
+
+                    return (
+                      <button
+                        key={`${result.filePath}-${result.matchType}`}
+                        type="button"
+                        onClick={() => setSelectedFile(result.filePath)}
+                        className={`w-full text-left transition ${
+                          isSelected ? "bg-[#b78cff1a]" : "hover:bg-white/5"
+                        }`}
+                        style={{
+                          boxShadow: isSelected ? "inset 2px 0 0 #b78cff" : "none",
+                        }}
+                      >
+                        <div className="flex items-start gap-2 px-2 py-2">
+                          <span className="mt-0.5 text-white/50">
+                            <FileCode2 size={13} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[12px] font-medium text-white/84">
+                              {result.filePath.split("/").pop()}
+                            </p>
+                            <p className="truncate text-[10px] text-white/34">
+                              {result.filePath.split("/").join(" > ")}
+                            </p>
+                            <p className="mt-1 max-h-8 overflow-hidden text-[10px] text-white/44">
+                              {result.preview}
+                            </p>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#0f1013]">
+        {selectedFile ? (
+          <>
+            <div className="flex h-10 items-end border-b border-[#202026] bg-[#121318] px-4">
+              <div className="max-w-full h-full flex items-center gap-2 overflow-hidden">
+                <p className="truncate text-xs font-medium text-[#d7d7de]">
+                  {selectedFileBreadcrumb}
+                </p>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-auto bg-[#111217]">
               <CodeEditor
                 filePath={selectedFile}
                 content={selectedCode}
@@ -85,7 +235,7 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
             </div>
           </>
         ) : (
-          <div className="flex flex-1 items-center justify-center bg-[#1e1e1e] text-[#8b949e]">
+          <div className="flex flex-1 items-center justify-center bg-[#111217]">
             <div className="text-center">
               <p className="text-base font-medium text-[#d4d4d4]">No files available</p>
               <p className="mt-2 text-sm text-[#8b949e]">
