@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { ChevronsUpDown, Mic, Plus, SendHorizonal } from 'lucide-react'
+import { ArrowUp, ChevronsUpDown, Mic, Plus, SendHorizonal } from 'lucide-react'
 import { Button } from '@/src/components/ui/button'
 
 const modelOptions = ['GPT-4.1 Mini', 'Claude 3.5 Sonnet', 'Llama 3.1', 'Gemini Flash']
@@ -16,11 +16,13 @@ const placeholderTexts = [
 type PromptComposerProps = {
   onSubmit?: (prompt: string) => Promise<void> | void
   isSubmitting?: boolean
+  variant?: 'default' | 'project'
 }
 
 export default function PromptComposer({
   onSubmit,
-  isSubmitting = false
+  isSubmitting = false,
+  variant = 'default'
 }: PromptComposerProps) {
   const [prompt, setPrompt] = useState('')
   const [isListening, setIsListening] = useState(false)
@@ -30,6 +32,8 @@ export default function PromptComposer({
   const [isTyping, setIsTyping] = useState(true)
 
   useEffect(() => {
+    if (variant === 'project') return
+
     const currentText = placeholderTexts[placeholderIndex]
     const typingDelay = 50
     const pauseDelay = 2500
@@ -57,7 +61,7 @@ export default function PromptComposer({
       setPlaceholderIndex((prev) => (prev + 1) % placeholderTexts.length)
       setIsTyping(true)
     }
-  }, [charIndex, isTyping, placeholderIndex])
+  }, [charIndex, isTyping, placeholderIndex, variant])
 
   const handleMicClick = () => {
     const speechWindow = window as Window & {
@@ -124,7 +128,7 @@ export default function PromptComposer({
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={displayedPlaceholder}
+          placeholder={variant === 'project' ? 'Describe what you want to edit or modify...' : displayedPlaceholder}
           className='min-h-[76px] w-full resize-none rounded-[14px] bg-[#2b2b30] px-4 pt-3 pb-1 font-secondary text-sm leading-6 text-white outline-none placeholder:text-white/42'
         />
 
@@ -163,15 +167,26 @@ export default function PromptComposer({
             >
               <Mic className="h-4 w-4" strokeWidth={2} />
             </button>
-            <Button
-              type='button'
-              onClick={handleSubmit}
-              disabled={!prompt.trim() || isSubmitting}
-              className='h-9 rounded-[14px] bg-[#404048] px-5 font-secondary text-sm text-white hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60'
-            >
-              <SendHorizonal className='h-4 w-4' />
-              {isSubmitting ? 'Building...' : 'Build Now'}
-            </Button>
+            {variant === 'project' ? (
+              <button
+                type='button'
+                onClick={handleSubmit}
+                disabled={!prompt.trim() || isSubmitting}
+                className='flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60'
+              >
+                <ArrowUp className='h-4 w-4' strokeWidth={2.5} />
+              </button>
+            ) : (
+              <Button
+                type='button'
+                onClick={handleSubmit}
+                disabled={!prompt.trim() || isSubmitting}
+                className='h-9 rounded-[14px] bg-[#404048] px-5 font-secondary text-sm text-white hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60'
+              >
+                <SendHorizonal className='h-4 w-4' />
+                {isSubmitting ? 'Building...' : 'Build Now'}
+              </Button>
+            )}
           </div>
         </div>
       </div>

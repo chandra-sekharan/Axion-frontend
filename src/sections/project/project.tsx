@@ -5,6 +5,7 @@ import ChatArea from "@/src/components/codeEditor/ChatArea";
 import Editor from "@/src/components/codeEditor/Editor";
 import PromptComposer from "@/src/components/dashboard/PromptComposer";
 import { useGenerateStore } from "@/store/useGenerateStore";
+import { useProjectStore } from "@/store/useProjectStore";
 
 type ProjectViewProps = {
   projectId: string;
@@ -29,22 +30,42 @@ type GeneratedItem =
 const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
   const composerRef = useRef<HTMLDivElement>(null);
   const [composerHeight, setComposerHeight] = useState(0);
+  const {currentProject , fetchProjectById} = useProjectStore();
 
   const {
     generatedProject,
     isLoading,
     error,
     getGeneratedProject,
+    generateApplication,
     updateGeneratedProject
   } = useGenerateStore();
 
-  useEffect(() => {
-    if (!projectId) {
-      return;
-    }
+  const hasGeneratedRef = useRef(false);
 
-    void getGeneratedProject(projectId);
-  }, [getGeneratedProject, projectId]);
+  useEffect(() => {
+    if (!projectId) return;
+
+    const init = async () => {
+      const projectData = await getGeneratedProject(projectId);
+       console.log("Fetched project data:", projectData);
+        if (projectData && projectData?.messageObjects?.length === 0){
+             const currentprojectData = await fetchProjectById(projectId);
+             
+           if(currentprojectData) {
+            console.log("Current project data:", currentprojectData);
+              await generateApplication({
+                projectId: currentprojectData?.id,
+                projectName: currentprojectData?.name,
+                type: currentprojectData?.type,
+                messages: [{ role: "user", content: currentprojectData?.initialPrompt }],
+              });
+            }
+        }
+    };
+
+    void init();
+  }, [projectId, getGeneratedProject, generateApplication]);
 
   useEffect(() => {
     const composerNode = composerRef.current;
@@ -68,6 +89,8 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
       resizeObserver.disconnect();
     };
   }, []);
+
+  console.log("Generated project state:", generatedProject);
 
   const items = (generatedProject?.messageObjects ?? []) as unknown as GeneratedItem[];
   const chatItems = (generatedProject?.messageObjects ?? []).filter((item: any) => {
@@ -96,7 +119,7 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
             </div>
           </div>
           <div ref={composerRef} className="absolute inset-x-0 bottom-0 bg-[#111114]">
-            <PromptComposer onSubmit={handlePromptSubmit} isSubmitting={isLoading} />
+            <PromptComposer onSubmit={handlePromptSubmit} isSubmitting={isLoading} variant="project" />
           </div>
         </div>
 

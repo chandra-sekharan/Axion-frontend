@@ -1,10 +1,25 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import DashboardSidebar from '@/src/components/dashboard/DashboardSidebar'
-import DashboardWorkspace from '@/src/components/dashboard/DashboardWorkspace'
 import PromptComposer from '@/src/components/dashboard/PromptComposer'
+import { useProjectStore } from '@/store/useProjectStore'
 
 export default function DashboardSection() {
+  const router = useRouter()
+  const { createProject, isLoading } = useProjectStore()
+
+  const handleSubmit = async (prompt: string) => {
+    const projectId = await createProject({
+      name: '',
+      initialPrompt: prompt,
+      type: 'electron',
+    })
+    if (projectId) {
+      router.push(`/projects/${projectId}`)
+    }
+  }
+
   return (
     <div className='min-h-screen bg-[#111114] px-4 py-6 md:px-3 md:py-4'>
       <div className='mx-auto flex min-h-[calc(100vh-4rem)] gap-4'>
@@ -24,7 +39,7 @@ export default function DashboardSection() {
                 </p>
               </div>
               <div className='w-full max-w-[50%]'>
-                <PromptComposer />
+                <PromptComposer onSubmit={handleSubmit} isSubmitting={isLoading} />
               </div>
             </div>
           </div>

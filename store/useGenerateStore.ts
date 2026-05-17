@@ -66,7 +66,11 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
           },
           isLoading: false 
         })
-        return formattedData
+        return {
+          project: data.project,
+          user: data.user,
+          messageObjects: formattedData,
+        }
       } catch (err) {
         console.error(err)
         set({ error: 'Failed to generate project', isLoading: false })
@@ -81,7 +85,7 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
 
         const token = useUserStore.getState().token
 
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/generate`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/generate`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -100,22 +104,19 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
           const parts = buffer.split("\n")
           for (let i = 0; i < parts.length - 1; i++) {
             const chunk = JSON.parse(parts[i])
-            const newMessage = handleChunk(chunk)
+            const formattedMessages = transformToUIFormat({ messageObjects: [chunk], })
             set((state) => ({
               generatedProject: {
                 ...state.generatedProject!,
                 messageObjects: [
-                  ...state.generatedProject!.messageObjects,
-                  {
-                    projectId: chunk.projectId,
-                    messages: [newMessage],
-                  },
+                   ...state.generatedProject!.messageObjects,
+                   ...formattedMessages,
                 ],
               },
             }))
 
           }
-
+          
           buffer = parts[parts.length - 1]
         }
 
@@ -129,7 +130,7 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
       try {
         set({ isLoading: true, error: null })
         const token = useUserStore.getState().token 
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/update`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/update`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,

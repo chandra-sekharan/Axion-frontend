@@ -15,14 +15,16 @@ type ApiProject = Project & {
 type ProjectState = {
   projects: Project[]
   currentProjectId: string | null
+  currentProject: Project | null
   isLoading: boolean
   error: string | null
   fetchProjects: (userId: string) => Promise<void>
+  fetchProjectById: (projectId: string) => Promise<Project | null>
   createProject: (data: {
     name: string
     initialPrompt: string
     type: string
-  }) => Promise<void>
+  }) => Promise<string>
   deleteProject: (projectId: string) => Promise<void>
 
   setCurrentProject: (id: string) => void
@@ -31,6 +33,7 @@ type ProjectState = {
 
 export const useProjectStore = create<ProjectState>((set) => ({
   projects: [],
+  currentProject: null,
   currentProjectId: null,
   isLoading: false,
   error: null,
@@ -66,7 +69,36 @@ export const useProjectStore = create<ProjectState>((set) => ({
     }
   },
 
-  
+
+  fetchProjectById: async (projectId) => {
+    set({ isLoading: true, error: null })
+
+    try {
+      const token = useUserStore.getState().token
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/${projectId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+
+      const data = await res.json()
+      console.log("Fetched project data:", data.project);
+      const project = {
+        id: data?.project.id ?? data.project._id ?? "",
+        name: data?.project?.name,
+        initialPrompt: data?.project?.initialPrompt,
+        type: data?.project?.type
+      }
+
+      set({ currentProject: project, isLoading: false })
+      return project
+    } catch (err) {
+      console.error(err)
+      set({ error: "Failed to fetch project", isLoading: false })
+      return null
+    }
+  },
+ 
   createProject: async (projectData) => {
     set({ isLoading: true, error: null })
 
@@ -74,7 +106,7 @@ export const useProjectStore = create<ProjectState>((set) => ({
       const token = useUserStore.getState().token
       const userId = useUserStore.getState().user?.id
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/create`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/create`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -100,9 +132,12 @@ export const useProjectStore = create<ProjectState>((set) => ({
         currentProjectId: newProject.id,
         isLoading: false
       }))
+
+      return newProject.id
     } catch (err) {
       console.error(err)
       set({ error: "Failed to create project", isLoading: false })
+      return ""
     }
   },
 
@@ -113,7 +148,7 @@ export const useProjectStore = create<ProjectState>((set) => ({
     try {
       const token = useUserStore.getState().token
 
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/project/${projectId}`, {
+      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/${projectId}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`
