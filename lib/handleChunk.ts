@@ -1,42 +1,41 @@
 const handleChunk = (chunk: any) => {
-  const { type, content } = chunk
+  const { type, content, role } = chunk;
 
-  let newMessage: any = null
+  if (type === "chat") {
+    return {
+      type: "chat",
+      role: chunk.role === "user" ? "user" : "assistant",
+      text: chunk.text || "",
+    };
+  }
+
+  if (type === "stream" && content?.type === "text") {
+    return {
+      type: "chat",
+      role: role === "user" ? "user" : "assistant",
+      text: content.text || "",
+    };
+  }
 
   if (type === "progress") {
-    newMessage = {
-      role: "assistant",
-      content: {
-        type: "progress",
-        text: content.text,
-      },
-    }
+    return {
+      type: "progress",
+      text: content?.text || "",
+    };
   }
 
-  if (type === "stream" && content.type === "text") {
-    newMessage = {
-      role: "assistant",
-      content: {
-        type: "text",
-        text: content.text,
-      },
-    }
+  if (
+    type === "tool-invocation" ||
+    (type === "stream" && content?.type === "tool-invocation")
+  ) {
+    return {
+      type: "file",
+      file: content?.args?.file_path || "",
+      code: content?.args?.content || "",
+    };
   }
 
-  if (type === "stream" && content.type === "tool-invocation") {
-    newMessage = {
-      role: "assistant",
-      content: {
-        type: "code",
-        file: content.args.file_path,
-        code: content.args.content,
-      },
-    }
-  }
+  return null;
+};
 
-  if (!newMessage) return
-
-  return newMessage;
-}
-
-export default handleChunk
+export default handleChunk;

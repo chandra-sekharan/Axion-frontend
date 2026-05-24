@@ -47,11 +47,14 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
     if (!projectId) return;
 
     const init = async () => {
+      if (hasGeneratedRef.current) return;
+      hasGeneratedRef.current = true;
+
       const projectData = await getGeneratedProject(projectId);
        console.log("Fetched project data:", projectData);
         if (projectData && projectData?.messageObjects?.length === 0){
              const currentprojectData = await fetchProjectById(projectId);
-             
+
            if(currentprojectData) {
             console.log("Current project data:", currentprojectData);
               await generateApplication({
