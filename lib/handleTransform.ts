@@ -14,32 +14,53 @@ export const transformToUIFormat = (data: any) => {
       return [
         {
           type: "chat",
+          kind: "text",
           role: role === "user" ? "user" : "assistant",
           text: content.text || "",
         },
       ]
     }
 
-    if (item.type === "progress") {
+    if(item.type == "stream" && content.type === "todos"){
       return [
         {
-          type: "progress",
-          text: content.text || "",
+          type: "chat",
+          kind: "todos",
+          role: role === "user" ? "user" : "assistant",
+          todos: content.todos || [],
         },
       ]
     }
 
-    if (
-      item.type === "tool-invocation" ||
-      content.type === "tool-invocation"
-    ) {
+  
+    if(item.type === "stream" && content.type === "agent-action"){  
       return [
         {
-          type: "file",
-          file: content?.args?.file_path || "",
-          code: content?.args?.content || "",
+          type: "chat",
+          kind: "agent-action",
+          role: role === "user" ? "user" : "assistant",
+          text: content.text || "",
         },
       ]
+    }  
+  
+    if(item.type === "preview-read" && content.type === "preview-ready"){
+      return [
+        {
+          type: "chat",
+          kind: "preview-ready",
+          role: role === "user" ? "user" : "assistant",
+          url: content.url || "",
+        },
+      ]
+    }
+      
+    if(item.type === "write_tool" && content.type === "file-create"){
+      return content.generatedFiles.map((file: any) => ({
+        type: "file",
+        file: file.file_path || "",
+        code: file.content || "",
+      }))
     }
 
     return []

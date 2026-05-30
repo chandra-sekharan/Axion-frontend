@@ -18,7 +18,9 @@ type EditorItem =
   | {
       type: "chat";
       role: "user" | "assistant";
-      text: string;
+      kind: "text" | "todos" | "agent-action";
+      text?: string;
+      todos?: any[];
     };
 
 interface EditorProps {
@@ -33,15 +35,21 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
   const [explorerMode, setExplorerMode] = useState<ExplorerMode>("files");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const fileMap = useMemo<Record<string, string>>(() => {
-    return items.reduce<Record<string, string>>((accumulator, item) => {
-      if (item.type === "file") {
-        accumulator[item.file] = item.code;
-      }
+  console.log("Received items:", items);
 
-      return accumulator;
-    }, {});
-  }, [items]);
+const fileMap = useMemo<Record<string, string>>(() => {
+  return items.reduce<Record<string, string>>((accumulator, item) => {
+    if (item.type === "file") {
+      const normalizedPath = item.file.replace(/\\/g, "/");
+      accumulator[normalizedPath] = item.code;
+    }
+    return accumulator;
+  }, {});
+}, [items]);
+
+  console.log("Items:", items);
+
+  console.log("File map:", fileMap);
 
   const filePaths = useMemo(() => Object.keys(fileMap), [fileMap]);
   const searchResults = useMemo(() => {

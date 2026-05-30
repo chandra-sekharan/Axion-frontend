@@ -24,18 +24,19 @@ type GeneratedItem =
   | {
       type: "chat";
       role: "user" | "assistant";
-      text: string;
+      kind: "text" | "todos" | "agent-action";
+      text?: string;
+      todos?: any[];
     };
 
 const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
   const composerRef = useRef<HTMLDivElement>(null);
   const [composerHeight, setComposerHeight] = useState(0);
-  const {currentProject , fetchProjectById} = useProjectStore();
+  const { fetchProjectById } = useProjectStore();
 
   const {
     generatedProject,
     isLoading,
-    error,
     getGeneratedProject,
     generateApplication,
     updateGeneratedProject
@@ -60,7 +61,6 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
               await generateApplication({
                 projectId: currentprojectData?.id,
                 projectName: currentprojectData?.name,
-                type: currentprojectData?.type,
                 messages: [{ role: "user", content: currentprojectData?.initialPrompt }],
               });
             }
@@ -97,10 +97,10 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
 
   const items = (generatedProject?.messageObjects ?? []) as unknown as GeneratedItem[];
   const chatItems = (generatedProject?.messageObjects ?? []).filter((item: any) => {
-    return item.type === "chat" || item.type === "progress";
+    return item.type === "chat" ;
   });
 
-  const handlePromptSubmit = async (prompt: string) => {
+  const handlePromptSubmit = async (prompt: string, _model: string) => {
     if (!generatedProject?.project) {
       return;
     }
@@ -122,7 +122,12 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
             </div>
           </div>
           <div ref={composerRef} className="absolute inset-x-0 bottom-0 bg-[#111114]">
-            <PromptComposer onSubmit={handlePromptSubmit} isSubmitting={isLoading} variant="project" />
+            <PromptComposer
+              onSubmit={handlePromptSubmit}
+              isSubmitting={isLoading}
+              variant="project"
+              projectId={projectId}
+            />
           </div>
         </div>
 

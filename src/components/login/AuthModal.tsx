@@ -37,7 +37,7 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
         setError('')
 
         try {
-          const response = isSignup
+          const response:any = isSignup
             ? await register(username, email, password)
             : await login(email, password)
 

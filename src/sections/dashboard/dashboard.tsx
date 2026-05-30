@@ -9,11 +9,11 @@ export default function DashboardSection() {
   const router = useRouter()
   const { createProject, isLoading } = useProjectStore()
 
-  const handleSubmit = async (prompt: string) => {
+  const handleSubmit = async (prompt: string , model: string) => {
     const projectId = await createProject({
       name: '',
       initialPrompt: prompt,
-      type: 'electron',
+      projectModel: model,
     })
     if (projectId) {
       router.push(`/projects/${projectId}`)

@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react'
 import { ArrowUp, ChevronsUpDown, Mic, Plus, SendHorizonal } from 'lucide-react'
 import { Button } from '@/src/components/ui/button'
+import { useProjectStore } from '@/store/useProjectStore'
 
-const modelOptions = ['GPT-4.1 Mini', 'Claude 3.5 Sonnet', 'Llama 3.1', 'Gemini Flash']
+const modelOptions = ['deepseek/deepseek-v4-flash', 'Claude 3.5 Sonnet', 'nvidia/llama-nemotron-embed-vl-1b-v2:free', 'qwen/qwen3.7-max' , 'nvidia/nemotron-3-super-120b-a12b:free', 'minimax/minimax-m2.5:free']
 const placeholderTexts = [
   'Describe what you want to build...',
   'Create a todo app with dark theme...',
@@ -14,22 +15,40 @@ const placeholderTexts = [
 ]
 
 type PromptComposerProps = {
-  onSubmit?: (prompt: string) => Promise<void> | void
+  onSubmit?: (prompt: string , model: string) => Promise<void>
   isSubmitting?: boolean
   variant?: 'default' | 'project'
+  projectId?: string
 }
 
 export default function PromptComposer({
   onSubmit,
   isSubmitting = false,
-  variant = 'default'
+  variant = 'default',
+  projectId
 }: PromptComposerProps) {
+  const { currentProject, fetchProjectById } = useProjectStore()
   const [prompt, setPrompt] = useState('')
+  const [selectedModel, setSelectedModel] = useState(modelOptions[0])
   const [isListening, setIsListening] = useState(false)
   const [displayedPlaceholder, setDisplayedPlaceholder] = useState('')
   const [placeholderIndex, setPlaceholderIndex] = useState(0)
   const [charIndex, setCharIndex] = useState(0)
   const [isTyping, setIsTyping] = useState(true)
+  const lockedProjectModel =
+    projectId && currentProject?.id === projectId ? currentProject.projectModel : ''
+  const lockedModels = lockedProjectModel
+    ? modelOptions.filter((model) => model === lockedProjectModel)
+    : []
+  const activeModel = lockedProjectModel || selectedModel
+
+  useEffect(() => {
+    if (!projectId || currentProject?.id === projectId) {
+      return
+    }
+
+    void fetchProjectById(projectId)
+  }, [projectId, currentProject?.id, fetchProjectById])
 
   useEffect(() => {
     if (variant === 'project') return
@@ -110,7 +129,7 @@ export default function PromptComposer({
       return
     }
 
-    await onSubmit?.(trimmedPrompt)
+    await onSubmit?.(trimmedPrompt, activeModel)
     setPrompt('')
   }
 
@@ -141,18 +160,28 @@ export default function PromptComposer({
               <Plus className='h-4 w-4' strokeWidth={2} />
             </button>
 
-            <div className='relative'>
-              <select className='h-8 appearance-none rounded-[18px] bg-[#404048] px-4 pr-8 font-secondary text-[11px] text-white/78 outline-none transition text-white'>
-                {modelOptions.map((model) => (
-                  <option key={model} value={model}>
-                    {model}
-                  </option>
-                ))}
-              </select>
-              <span className='pointer-events-none absolute inset-y-0 right-3 flex items-center text-white'>
-                <ChevronsUpDown className='h-3.5 w-3.5' strokeWidth={1.8} />
-              </span>
-            </div>
+            {lockedProjectModel ? (
+              <div className='flex h-8 items-center rounded-[18px] bg-[#404048] px-4 font-secondary text-[11px] text-white'>
+                {lockedModels[0] ?? lockedProjectModel}
+              </div>
+            ) : (
+              <div className='relative'>
+                <select
+                  value={selectedModel}
+                  onChange={(event) => setSelectedModel(event.target.value)}
+                  className='h-8 appearance-none rounded-[18px] bg-[#404048] px-4 pr-8 font-secondary text-[11px] text-white outline-none transition'
+                >
+                  {modelOptions.map((model) => (
+                    <option key={model} value={model}>
+                      {model}
+                    </option>
+                  ))}
+                </select>
+                <span className='pointer-events-none absolute inset-y-0 right-3 flex items-center text-white'>
+                  <ChevronsUpDown className='h-3.5 w-3.5' strokeWidth={1.8} />
+                </span>
+              </div>
+            )}
           </div>
 
           <div className='flex items-center gap-2 self-end md:self-auto'>

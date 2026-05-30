@@ -14,14 +14,10 @@ type Project = {
   name: string;
   user: User;
   initialPrompt: string;
-  type: string;
+  projectModel: string;
 };
 
-type UIMessage =
-  | { type: "chat"; role: "user" | "assistant"; text: string }
-  | { type: "progress"; text: string }
-  | { type: "file"; file: string; code: string };
-
+const asMessageArray = (value: any) => Array.isArray(value) ? value : [value];
 
 type generatedProjectState = {
     isLoading: boolean;
@@ -32,7 +28,7 @@ type generatedProjectState = {
         messageObjects: any;
     } | null;
   getGeneratedProject: (projectId: string) => Promise<generatedProjectState['generatedProject']>
-  generateApplication: ({ projectId , projectName , type  , messages }: { projectId: string; projectName: string; type: string; messages: { role: string; content: any }[]}) => Promise<void>
+  generateApplication: ({ projectId , projectName ,  messages }: { projectId: string; projectName: string; messages: { role: string; content: any }[]}) => Promise<void>
   updateGeneratedProject: ({ projectId, projectName, messages }: { projectId: string; projectName: string; messages: { role: string; content: any }[] }) => Promise<void>
 }            
 
@@ -55,6 +51,7 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
 
           const data = await res.json()
           const formattedData = transformToUIFormat(data)
+          console.log(formattedData);
           set({ 
             generatedProject: {
               project: data.project,
@@ -76,7 +73,7 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
       },
 
 
-     generateApplication: async ({ projectId, projectName, type, messages }) => {
+     generateApplication: async ({ projectId, projectName, messages }) => {
         try {
           set({ isLoading: true })
           const token = useUserStore.getState().token
@@ -86,7 +83,7 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
               Authorization: `Bearer ${token}`,
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({ projectId, projectName, type, messages }),
+            body: JSON.stringify({ projectId, projectName, messages }),
           })
 
           const reader:any = res.body?.getReader()
@@ -101,15 +98,44 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
               const chunk = JSON.parse(parts[i])
               const formattedMessage = handleChunk(chunk);
               if (formattedMessage) {
-                set((state) => ({
-                  generatedProject: {
-                    ...state.generatedProject!,
-                    messageObjects: [
-                      ...state.generatedProject!.messageObjects,
-                      formattedMessage,
-                    ],
-                  },
-                }))
+
+                set((state) => {
+                  const messages = [...state.generatedProject!.messageObjects];
+                  const nextMessages = asMessageArray(formattedMessage);
+
+                  // only update when messageId exists
+                  if (chunk.messageId) {
+                    nextMessages.forEach((message, offset) => {
+                      const messageKey = `${chunk.messageId}:${offset}`;
+                      const index = messages.findIndex(
+                        (msg: any) => msg.id === messageKey
+                      );
+
+                      const newMessage = {
+                        id: messageKey,
+                        ...message,
+                      };
+
+                      if (index !== -1) {
+                        messages[index] = newMessage;
+                      } else {
+                        messages.push(newMessage);
+                      }
+                    });
+
+                  } else {
+                    messages.push(...nextMessages);
+                  }
+
+                  return {
+                    generatedProject: {
+                      ...state.generatedProject!,
+                      messageObjects: messages,
+                    },
+                  };
+
+                });
+
               }
             }
             buffer = parts[parts.length - 1]
@@ -120,24 +146,97 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
         }
       },
 
-      updateGeneratedProject: async ({projectId, projectName, messages}) => {
+      updateGeneratedProject: async ({ projectId, projectName, messages }) => {
         try {
-          set({ isLoading: true, error: null })
-          const token = useUserStore.getState().token 
-          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/update`, {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ projectId, projectName, messages })
-          })
-          const data = await res.json()
-          set({ generatedProject: transformToUIFormat(data), isLoading: false })
-        } catch (err) {
-          console.error(err)
-          set({ error: 'Failed to update project', isLoading: false })
+          set({ isLoading: true, error: null });
+
+          const token = useUserStore.getState().token;
+
+          const res = await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/update`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                projectId,
+                projectName,
+                messages,
+              }),
+            }
+          );
+
+          const reader: any = res.body?.getReader();
+          const decoder = new TextDecoder();
+
+          let buffer = "";
+
+          while (true) {
+            const { done, value } = await reader.read();
+
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+
+            const parts = buffer.split("\n");
+
+            for (let i = 0; i < parts.length - 1; i++) {
+
+              if (!parts[i].trim()) continue;
+
+              const chunk = JSON.parse(parts[i]);
+
+              const formattedMessage = handleChunk(chunk);
+
+              if (formattedMessage) {
+
+                set((state) => {
+                  const messages = [...state.generatedProject!.messageObjects];
+                  const nextMessages = asMessageArray(formattedMessage);
+
+                  nextMessages.forEach((message, offset) => {
+                    const messageKey = `${chunk.messageId ?? "message"}:${offset}`;
+                    const index = messages.findIndex(
+                      (msg: any) => msg.id === messageKey
+                    );
+                    const newMessage = {
+                      id: messageKey,
+                      ...message,
+                    };
+
+                    if (index !== -1) {
+                      messages[index] = newMessage;
+                    } else {
+                      messages.push(newMessage);
+                    }
+                  });
+
+                  return {
+                    generatedProject: {
+                      ...state.generatedProject!,
+                      messageObjects: messages,
+                    },
+                  };
+                });
+
+              }
+            }
+
+            buffer = parts[parts.length - 1];
           }
+
+          set({ isLoading: false });
+
+        } catch (err) {
+          console.error(err);
+
+          set({
+            error: "Project update failed",
+            isLoading: false,
+          });
+        }
       }
 }))
 

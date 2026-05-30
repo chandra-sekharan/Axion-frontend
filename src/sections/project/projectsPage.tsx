@@ -8,7 +8,6 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  Filter,
   FolderKanban,
   Plus,
   Search
@@ -21,7 +20,6 @@ type StoreProject = {
   id: string
   name: string
   initialPrompt: string
-  type: string
 }
 
 type PersistedUserStore = {
@@ -59,24 +57,9 @@ function getCoverImage(projectId: string): string {
   return COVER_IMAGES[hash % COVER_IMAGES.length]
 }
 
-function normalizeProjectType(projectType: string): string {
-  return projectType.trim().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ')
-}
-
-function formatProjectType(projectType: string): string {
-  const normalizedType = normalizeProjectType(projectType)
-
-  if (!normalizedType) {
-    return 'General'
-  }
-
-  return normalizedType.replace(/\b\w/g, (character) => character.toUpperCase())
-}
-
 export default function ProjectsPage() {
   const [searchQuery, setSearchQuery] = useState('')
-  const [sortBy, setSortBy] = useState<'recent' | 'name' | 'type'>('recent')
-  const [filterType, setFilterType] = useState('all')
+  const [sortBy, setSortBy] = useState<'recent' | 'name'>('recent')
   const [currentPage, setCurrentPage] = useState(1)
   const [userId, setUserId] = useState<string | null>(null)
 
@@ -94,32 +77,16 @@ export default function ProjectsPage() {
     void fetchProjects(userId)
   }, [fetchProjects, userId])
 
-  const availableTypes = Array.from(
-    new Set(
-      projects
-        .map((project) => normalizeProjectType(project.type))
-        .filter((projectType) => projectType.length > 0)
-    )
-  ).sort((firstType, secondType) => firstType.localeCompare(secondType))
-
   const filteredProjects = projects.filter((project) => {
-    const searchableContent = `${project.name} ${project.initialPrompt} ${project.type}`.toLowerCase()
+    const searchableContent = `${project.name} ${project.initialPrompt}`.toLowerCase()
     const matchesSearch = searchableContent.includes(searchQuery.trim().toLowerCase())
-    const matchesType =
-      filterType === 'all' || normalizeProjectType(project.type) === filterType
 
-    return matchesSearch && matchesType
+    return matchesSearch
   })
 
   const sortedProjects = [...filteredProjects].sort((firstProject, secondProject) => {
     if (sortBy === 'name') {
       return firstProject.name.localeCompare(secondProject.name)
-    }
-
-    if (sortBy === 'type') {
-      return normalizeProjectType(firstProject.type).localeCompare(
-        normalizeProjectType(secondProject.type)
-      )
     }
 
     return 0
@@ -149,13 +116,8 @@ export default function ProjectsPage() {
     setCurrentPage(1)
   }
 
-  const handleSortChange = (value: 'recent' | 'name' | 'type') => {
+  const handleSortChange = (value: 'recent' | 'name') => {
     setSortBy(value)
-    setCurrentPage(1)
-  }
-
-  const handleFilterChange = (value: string) => {
-    setFilterType(value)
     setCurrentPage(1)
   }
 
@@ -181,7 +143,7 @@ export default function ProjectsPage() {
                       />
                       <input
                         type="text"
-                        placeholder="Search by name, prompt or type..."
+                        placeholder="Search by name or prompt..."
                         value={searchQuery}
                         onChange={(event) => handleSearchChange(event.target.value)}
                         className="w-full rounded-lg border border-gray-600 bg-transparent py-2 pl-10 pr-4 text-sm text-white placeholder-gray-400 focus:border-gray-500 focus:outline-none"
@@ -194,7 +156,7 @@ export default function ProjectsPage() {
                         <select
                           value={sortBy}
                           onChange={(event) =>
-                            handleSortChange(event.target.value as 'recent' | 'name' | 'type')
+                            handleSortChange(event.target.value as 'recent' | 'name')
                           }
                           className="bg-transparent text-sm text-white outline-none"
                         >
@@ -204,31 +166,6 @@ export default function ProjectsPage() {
                           <option value="name" className="bg-[#131316]">
                             Name
                           </option>
-                          <option value="type" className="bg-[#131316]">
-                            Type
-                          </option>
-                        </select>
-                      </label>
-
-                      <label className="flex items-center gap-2 rounded-[20px] border border-[#404048] bg-[#1A1A1E] px-4 py-2 text-sm text-white">
-                        <Filter size={16} />
-                        <select
-                          value={filterType}
-                          onChange={(event) => handleFilterChange(event.target.value)}
-                          className="bg-transparent text-sm text-white outline-none"
-                        >
-                          <option value="all" className="bg-[#131316]">
-                            All types
-                          </option>
-                          {availableTypes.map((projectType) => (
-                            <option
-                              key={projectType}
-                              value={projectType}
-                              className="bg-[#131316]"
-                            >
-                              {formatProjectType(projectType)}
-                            </option>
-                          ))}
                         </select>
                       </label>
                     </div>
@@ -297,8 +234,6 @@ export default function ProjectsPage() {
                   }
 
                   const coverImage = getCoverImage(item.id)
-                  const formattedType = formatProjectType(item.type)
-
                   return (
                     <Link
                       key={item.id}
@@ -316,10 +251,6 @@ export default function ProjectsPage() {
                               className="object-cover transition duration-300 group-hover:scale-105"
                               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                             />
-                          </div>
-
-                          <div className="absolute left-4 top-4 rounded-full border border-white/10 bg-black/50 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-                            {formattedType}
                           </div>
                         </div>
 

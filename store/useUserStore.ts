@@ -11,8 +11,8 @@ type UserState = {
   user: User | null
   token: string | null
   isLoading: boolean
-  login: (email: string, password: string) => Promise<void>
-  register: (username: string, email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<any>
+  register: (username: string, email: string, password: string) => Promise<any>
   logout: () => void
 }
 
@@ -49,7 +49,7 @@ export const useUserStore = create<UserState>()(
             message: res.statusText || "Login successful"
           }
 
-        } catch (err) {
+        } catch (err:any) {
           console.error("Login failed", err)
           set({ isLoading: false })
 
@@ -87,7 +87,7 @@ export const useUserStore = create<UserState>()(
             message: res.statusText || "Registration successful"
           }
 
-        } catch (err) {
+        } catch (err:any) {
           console.error("Register failed", err)
           set({ isLoading: false })
 

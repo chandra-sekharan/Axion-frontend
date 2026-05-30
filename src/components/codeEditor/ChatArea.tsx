@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { Bot, FileCode2, FileJson2, FileText, Folder, Sparkles } from "lucide-react";
+import { Bot, Eye, FileCode2, FileJson2, FileText, Folder, Pencil, Sparkles } from "lucide-react";
 
 const AxionAvatar = () => (
   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#1c1c22]">
@@ -24,7 +24,9 @@ const FileIcon = ({ path }: { path: string }) => {
 };
 
 type ChatItem =
-  | { type: "chat"; role: "user" | "assistant"; text: string }
+  | { type: "chat"; kind: "text"; role: "user" | "assistant"; text: string }
+  | { type: "chat"; kind: "todos"; role: "user" | "assistant"; todos: any[] }
+  | { type: "chat"; kind: "agent-action"; role: "user" | "assistant"; text: string }
   | { type: "progress"; text: string };
 
 type ProgressGroup = { kind: "progress-group"; items: { text: string }[] };
@@ -48,6 +50,41 @@ const groupMessages = (messages: ChatItem[]): RenderGroup[] => {
     }
   }
   return groups;
+};
+
+const normalizeTodo = (todo: any) => {
+  if (typeof todo === "string") {
+    return {
+      objective: todo,
+      type: "todo",
+    };
+  }
+
+  return {
+    objective: todo?.objective || todo?.title || todo?.text || "Untitled task",
+    type: todo?.type || "todo",
+  };
+};
+
+const getAgentActionMeta = (text: string) => {
+  const value = text.trim();
+  const lowered = value.toLowerCase();
+  const isRead = lowered.includes("read") || lowered.includes("reading") || lowered.includes("preview");
+  const label = lowered.includes("created")
+    ? "Created"
+    : lowered.includes("edited")
+      ? "Edited"
+      : lowered.includes("updated")
+        ? "Updated"
+        : isRead
+          ? "Reading"
+          : "Action";
+
+  return {
+    Icon: isRead ? Eye : Pencil,
+    label,
+    text: value,
+  };
 };
 
 const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; loading?: boolean }) => {
@@ -130,13 +167,93 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
             return (
               <div key={group.id} className="flex justify-end">
                 <div className="max-w-[82%] rounded-2xl rounded-br-sm border border-white/[0.08] bg-[#222226] px-3.5 py-2.5">
-                  <p className="whitespace-pre-wrap text-sm leading-[1.65] text-white/85">{item.text}</p>
+                  {item.kind === "text" || item.kind === "agent-action" ? (
+                    <p className="whitespace-pre-wrap text-sm leading-[1.65] text-white/85">{item.text}</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {item.todos.map((todo, idx) => {
+                        const normalized = normalizeTodo(todo);
+                        return (
+                          <div
+                            key={`${normalized.objective}-${idx}`}
+                            className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-left"
+                          >
+                            <p className="text-sm font-medium text-white/90">{normalized.objective}</p>
+                            <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-white/40">
+                              {normalized.type}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             );
           }
 
           if (item.type === "chat" && item.role === "assistant") {
+            if (item.kind === "todos") {
+              return (
+                <div key={group.id} className="flex items-start gap-2.5">
+                  <AxionAvatar />
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-white/28">
+                      Axion
+                    </p>
+                    <div className="space-y-2">
+                      {item.todos.map((todo, idx) => {
+                        const normalized = normalizeTodo(todo);
+                        return (
+                          <div
+                            key={`${normalized.objective}-${idx}`}
+                            className="rounded-xl border border-white/[0.07] bg-[#17171a] px-3.5 py-3"
+                          >
+                            <p className="text-sm font-medium text-white/90">{normalized.objective}</p>
+                            <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-white/40">
+                              {normalized.type}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            if (item.kind === "agent-action") {
+              const actionMeta = getAgentActionMeta(item.text);
+              const Icon = actionMeta.Icon;
+
+              return (
+                <div key={group.id} className="flex items-start gap-2.5">
+                  <AxionAvatar />
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-white/28">
+                      Axion
+                    </p>
+                    <div className="w-full rounded-xl border border-[#34343A] bg-[#17171a] px-3.5 py-3">
+                      <div className="flex items-center gap-2 text-white/70">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03]">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <p className="text-sm font-medium text-white/88">{actionMeta.label}</p>
+                          <p className="text-[11px] uppercase tracking-[0.14em] text-white/36">
+                            {actionMeta.label === "Reading" ? "Preview action" : "File action"}
+                          </p>
+                        </div>
+                      </div>
+                      <p className="mt-3 whitespace-pre-wrap text-sm leading-[1.65] text-white/72">
+                        {actionMeta.text}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
             return (
               <div key={group.id} className="flex items-start gap-2.5">
                 <AxionAvatar />

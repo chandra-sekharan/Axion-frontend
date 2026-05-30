@@ -5,7 +5,7 @@ type Project = {
   id: string
   name: string
   initialPrompt: string
-  type: string
+  projectModel: string
 }
 
 type ApiProject = Project & {
@@ -23,7 +23,7 @@ type ProjectState = {
   createProject: (data: {
     name: string
     initialPrompt: string
-    type: string
+    projectModel: string
   }) => Promise<string>
   deleteProject: (projectId: string) => Promise<void>
 
@@ -55,7 +55,7 @@ export const useProjectStore = create<ProjectState>((set) => ({
             id: project.id ?? project._id ?? "",
             name: project.name,
             initialPrompt: project.initialPrompt,
-            type: project.type
+            projectModel: project.projectModel
           }))
         : []
 
@@ -84,10 +84,10 @@ export const useProjectStore = create<ProjectState>((set) => ({
       const data = await res.json()
       console.log("Fetched project data:", data.project);
       const project = {
-        id: data?.project.id ?? data.project._id ?? "",
+        id: data?.project?._id ?? data.project._id ?? "",
         name: data?.project?.name,
         initialPrompt: data?.project?.initialPrompt,
-        type: data?.project?.type
+        projectModel: data?.project?.projectModel
       }
 
       set({ currentProject: project, isLoading: false })
@@ -114,7 +114,7 @@ export const useProjectStore = create<ProjectState>((set) => ({
         },
         body: JSON.stringify({
           userId,
-          type: projectData.type,
+          projectModel: projectData.projectModel,
           prompt: projectData.initialPrompt
         })
       })
@@ -124,7 +124,7 @@ export const useProjectStore = create<ProjectState>((set) => ({
         id: data.id ?? data._id ?? "",
         name: data.name ?? projectData.name,
         initialPrompt: data.initialPrompt ?? projectData.initialPrompt,
-        type: data.type ?? projectData.type
+        projectModel: data.projectModel ?? projectData.projectModel
       }
 
       set((state) => ({

@@ -1,39 +1,85 @@
-const handleChunk = (chunk: any) => {
-  const { type, content, role } = chunk;
+const isLikelyFilePath = (value: string) => {
+  const trimmed = value.trim();
 
-  if (type === "chat") {
+  if (!trimmed) return false;
+  if (/\r|\n/.test(trimmed)) return false;
+  if (trimmed.startsWith(".") && !trimmed.includes(" ")) return true;
+  if (trimmed.includes("/") || trimmed.includes("\\")) return true;
+
+  const segments = trimmed.split(".");
+  return segments.length > 1 && !trimmed.includes(" ");
+};
+
+const normalizeGeneratedFiles = (generatedFiles: any) => {
+  if (Array.isArray(generatedFiles)) {
+    return generatedFiles
+      .map((file) => ({
+        file: file?.file_path || "",
+        code: file?.content || "",
+      }))
+      .filter((file) => isLikelyFilePath(file.file));
+  }
+
+  if (generatedFiles && typeof generatedFiles === "object") {
+    return Object.entries(generatedFiles)
+      .map(([filePath, fileContent]) => ({
+        file: filePath,
+        code: typeof fileContent === "string" ? fileContent : "",
+      }))
+      .filter((file) => isLikelyFilePath(file.file));
+  }
+
+  return [];
+};
+
+const handleChunk = (chunk: any) => {
+  const { content, role } = chunk;
+
+  if (content?.type === "text") {
     return {
       type: "chat",
-      role: chunk.role === "user" ? "user" : "assistant",
-      text: chunk.text || "",
+      kind: "text",
+      role: role === "user" ? "user" : "assistant",
+      text: content.text || "",
+    };
+  }
+  
+  if (content?.type === "todos") {
+    return {
+      type: "chat",
+      kind: "todos",
+      role: role === "user" ? "user" : "assistant",
+      todos: content.todos || [],
     };
   }
 
-  if (type === "stream" && content?.type === "text") {
+  if (content?.type === "agent-action") {
     return {
       type: "chat",
+      kind: "agent-action",
       role: role === "user" ? "user" : "assistant",
       text: content.text || "",
     };
   }
 
-  if (type === "progress") {
+  if (content?.type === "preview-ready") {
     return {
-      type: "progress",
-      text: content?.text || "",
+      type: "iframe",
+      kind: "preview-ready",
+      role: role === "user" ? "user" : "assistant",
+      url: content.url || "",
     };
   }
 
-  if (
-    type === "tool-invocation" ||
-    (type === "stream" && content?.type === "tool-invocation")
-  ) {
-    return {
+  if (content?.type === "file-create") {
+    return normalizeGeneratedFiles(content.generatedFiles).map((file) => ({
       type: "file",
-      file: content?.args?.file_path || "",
-      code: content?.args?.content || "",
-    };
+      kind: "file-create",
+      file: file.file,
+      code: file.code,
+    }));
   }
+
 
   return null;
 };
