@@ -33,13 +33,13 @@ const normalizeGeneratedFiles = (generatedFiles: any) => {
 };
 
 const handleChunk = (chunk: any) => {
-  const { content, role } = chunk;
+  const { content } = chunk;
 
   if (content?.type === "text") {
     return {
       type: "chat",
       kind: "text",
-      role: role === "user" ? "user" : "assistant",
+      role: content.role === "user" ? "user" : "assistant",
       text: content.text || "",
     };
   }
@@ -48,7 +48,7 @@ const handleChunk = (chunk: any) => {
     return {
       type: "chat",
       kind: "todos",
-      role: role === "user" ? "user" : "assistant",
+      role: content.role === "user" ? "user" : "assistant",
       todos: content.todos || [],
     };
   }
@@ -57,7 +57,7 @@ const handleChunk = (chunk: any) => {
     return {
       type: "chat",
       kind: "agent-action",
-      role: role === "user" ? "user" : "assistant",
+      role: content.role === "user" ? "user" : "assistant",
       text: content.text || "",
     };
   }
@@ -66,7 +66,7 @@ const handleChunk = (chunk: any) => {
     return {
       type: "iframe",
       kind: "preview-ready",
-      role: role === "user" ? "user" : "assistant",
+      role: content.role === "user" ? "user" : "assistant",
       url: content.url || "",
     };
   }

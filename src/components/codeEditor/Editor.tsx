@@ -12,15 +12,19 @@ type EditorItem =
       code: string;
     }
   | {
-      type: "progress";
+      type: "iframe";
+      role: "user" | "assistant";
+      kind: "preview-ready";
       text: string;
+      url?: string;
     }
   | {
       type: "chat";
       role: "user" | "assistant";
-      kind: "text" | "todos" | "agent-action";
+      kind: "text" | "todos" | "agent-action" | "preview-ready";
       text?: string;
       todos?: any[];
+      url?: string;
     };
 
 interface EditorProps {
@@ -35,21 +39,15 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
   const [explorerMode, setExplorerMode] = useState<ExplorerMode>("files");
   const [searchQuery, setSearchQuery] = useState("");
 
-  console.log("Received items:", items);
-
-const fileMap = useMemo<Record<string, string>>(() => {
-  return items.reduce<Record<string, string>>((accumulator, item) => {
-    if (item.type === "file") {
-      const normalizedPath = item.file.replace(/\\/g, "/");
-      accumulator[normalizedPath] = item.code;
-    }
-    return accumulator;
-  }, {});
-}, [items]);
-
-  console.log("Items:", items);
-
-  console.log("File map:", fileMap);
+  const fileMap = useMemo<Record<string, string>>(() => {
+    return items.reduce<Record<string, string>>((accumulator, item) => {
+      if (item.type === "file") {
+        const normalizedPath = item.file.replace(/\\/g, "/");
+        accumulator[normalizedPath] = item.code;
+      }
+      return accumulator;
+    }, {});
+  }, [items]);
 
   const filePaths = useMemo(() => Object.keys(fileMap), [fileMap]);
   const searchResults = useMemo(() => {

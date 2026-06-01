@@ -96,6 +96,8 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
 
   const groups = groupMessages(messages);
 
+  console.log("Rendering ChatArea with messages:", messages);
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden border border-[#28282A] bg-[#111114] text-white">
       {/* Header */}

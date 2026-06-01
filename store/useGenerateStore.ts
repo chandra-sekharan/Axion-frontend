@@ -10,7 +10,7 @@ type User = {
 };
 
 type Project = {
-  id: string;
+  _id: string;
   name: string;
   user: User;
   initialPrompt: string;

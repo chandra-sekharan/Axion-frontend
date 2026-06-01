@@ -44,10 +44,10 @@ export const transformToUIFormat = (data: any) => {
       ]
     }  
   
-    if(item.type === "preview-read" && content.type === "preview-ready"){
+    if(item.type === "iframe" && content.type === "preview-ready"){
       return [
         {
-          type: "chat",
+          type: "iframe",
           kind: "preview-ready",
           role: role === "user" ? "user" : "assistant",
           url: content.url || "",
