@@ -133,7 +133,10 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
                   <Editor items={items} />
                 </div>
               ) : (
-                <PreviewSection item={previewItem} />
+                <PreviewSection
+                  item={previewItem}
+                  projectName={generatedProject?.project?.name}
+                />
               )}
             </div>
           </div>

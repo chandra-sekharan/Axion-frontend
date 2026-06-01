@@ -36,6 +36,7 @@ type ExplorerMode = "files" | "search";
 
 const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
   const [selectedFile, setSelectedFile] = useState<string>("");
+  const [openFiles, setOpenFiles] = useState<string[]>([]);
   const [explorerMode, setExplorerMode] = useState<ExplorerMode>("files");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -91,16 +92,76 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
 
   useEffect(() => {
     if (filePaths.length === 0) {
+      setOpenFiles([]);
       if (selectedFile) {
         setSelectedFile("");
       }
       return;
     }
 
-    if (!selectedFile || !fileMap[selectedFile]) {
-      setSelectedFile(filePaths[0]);
+    const validOpenFiles = openFiles.filter((filePath) => Boolean(fileMap[filePath]));
+
+    if (validOpenFiles.length !== openFiles.length) {
+      setOpenFiles(validOpenFiles);
     }
-  }, [fileMap, filePaths, selectedFile]);
+
+    if (selectedFile && !fileMap[selectedFile]) {
+      const nextSelectedFile = validOpenFiles[validOpenFiles.length - 1] ?? filePaths[0] ?? "";
+      setSelectedFile(nextSelectedFile);
+      return;
+    }
+
+    if (!selectedFile) {
+      const nextSelectedFile = validOpenFiles[0] ?? filePaths[0] ?? "";
+      if (nextSelectedFile) {
+        setSelectedFile(nextSelectedFile);
+      }
+    }
+  }, [fileMap, filePaths, openFiles, selectedFile]);
+
+  useEffect(() => {
+    if (!selectedFile) {
+      return;
+    }
+
+    setOpenFiles((currentOpenFiles) => {
+      if (currentOpenFiles.includes(selectedFile)) {
+        return currentOpenFiles;
+      }
+
+      return [...currentOpenFiles, selectedFile];
+    });
+  }, [selectedFile]);
+
+  const handleFileSelect = (filePath: string) => {
+    setOpenFiles((currentOpenFiles) => {
+      if (currentOpenFiles.includes(filePath)) {
+        return currentOpenFiles;
+      }
+
+      return [...currentOpenFiles, filePath];
+    });
+
+    setSelectedFile(filePath);
+  };
+
+  const handleCloseFile = (filePath: string) => {
+    setOpenFiles((currentOpenFiles) => {
+      const nextOpenFiles = currentOpenFiles.filter((openFile) => openFile !== filePath);
+
+      if (selectedFile === filePath) {
+        const closingFileIndex = currentOpenFiles.indexOf(filePath);
+        const nextSelectedFile =
+          nextOpenFiles[closingFileIndex - 1] ??
+          nextOpenFiles[closingFileIndex] ??
+          "";
+
+        setSelectedFile(nextSelectedFile);
+      }
+
+      return nextOpenFiles;
+    });
+  };
 
   const selectedCode = selectedFile ? fileMap[selectedFile] ?? "" : "";
 
@@ -111,8 +172,6 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
 
     onFileChange?.(selectedFile, newContent);
   };
-
-  const selectedFileBreadcrumb = selectedFile.split("/").join(" > ");
 
   return (
     <div className="flex h-full bg-[#0f1013] text-[#d4d4d4]">
@@ -146,7 +205,7 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
 
         {explorerMode === "files" ? (
           <div className="min-h-0 flex-1">
-            <FileTree files={filePaths} selectedPath={selectedFile} onSelect={setSelectedFile} />
+            <FileTree files={filePaths} selectedPath={selectedFile} onSelect={handleFileSelect} />
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col bg-[#111114]">
@@ -187,7 +246,7 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
                       <button
                         key={`${result.filePath}-${result.matchType}`}
                         type="button"
-                        onClick={() => setSelectedFile(result.filePath)}
+                        onClick={() => handleFileSelect(result.filePath)}
                         className={`w-full text-left transition ${
                           isSelected ? "bg-[#b78cff1a]" : "hover:bg-white/5"
                         }`}
@@ -224,11 +283,41 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#0f1013]">
         {selectedFile ? (
           <>
-            <div className="flex h-10 items-end border-b border-[#202026] bg-[#121318] px-4">
-              <div className="max-w-full h-full flex items-center gap-2 overflow-hidden">
-                <p className="truncate text-xs font-medium text-[#d7d7de]">
-                  {selectedFileBreadcrumb}
-                </p>
+            <div className="flex items-end border-b border-[#202026] bg-[#121318] ">
+              <div className="flex h-full max-w-full items-center  overflow-x-auto overflow-y-hidden">
+                {openFiles.map((filePath) => {
+                  const isActive = filePath === selectedFile;
+                  const fileName = filePath.split("/").pop() ?? filePath;
+
+                  return (
+                    <div
+                      key={filePath}
+                      className={`flex shrink-0 items-center gap-2 border border-b-0 px-3 py-2 text-xs transition ${
+                        isActive
+                          ? "border-[#323540] bg-[#1a1c22] text-white"
+                          : "border-[#252730] bg-[#14161b] text-white/58 hover:bg-[#181a20] hover:text-white/82"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedFile(filePath)}
+                        className="max-w-[140px] truncate text-left font-medium outline-none"
+                        title={fileName}
+                      >
+                        {fileName}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCloseFile(filePath)}
+                        className="text-white/38 transition hover:text-white/82"
+                        aria-label={`Close ${fileName}`}
+                        title={`Close ${fileName}`}
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
