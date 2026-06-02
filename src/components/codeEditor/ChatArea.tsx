@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { Bot, Eye, FileCode2, FileJson2, FileText, Folder, Pencil, Sparkles } from "lucide-react";
+import { Bot, Check, ListTodo, LoaderCircle, Sparkles } from "lucide-react";
 
 const AxionAvatar = () => (
   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#1c1c22]">
@@ -9,48 +9,10 @@ const AxionAvatar = () => (
   </div>
 );
 
-const extractFilePath = (text: string): string => {
-  const match = text.match(/generating\s+(.+)/i);
-  return match ? match[1].trim() : text.trim();
-};
-
-const FileIcon = ({ path }: { path: string }) => {
-  const ext = path.split(".").pop()?.toLowerCase() ?? "";
-  const cls = "h-3 w-3";
-  if (["ts", "tsx", "js", "jsx"].includes(ext)) return <FileCode2 className={cls} />;
-  if (["json", "yaml", "yml", "toml"].includes(ext)) return <FileJson2 className={cls} />;
-  if (!ext || path.endsWith("/")) return <Folder className={cls} />;
-  return <FileText className={cls} />;
-};
-
 type ChatItem =
   | { type: "chat"; kind: "text"; role: "user" | "assistant"; text: string }
   | { type: "chat"; kind: "todos"; role: "user" | "assistant"; todos: any[] }
-  | { type: "chat"; kind: "agent-action"; role: "user" | "assistant"; text: string }
-  | { type: "progress"; text: string };
-
-type ProgressGroup = { kind: "progress-group"; items: { text: string }[] };
-type SingleItem = { kind: "single"; item: ChatItem };
-type RenderGroup = (ProgressGroup | SingleItem) & { id: number };
-
-const groupMessages = (messages: ChatItem[]): RenderGroup[] => {
-  const groups: RenderGroup[] = [];
-  let i = 0;
-  while (i < messages.length) {
-    if (messages[i].type === "progress") {
-      const batch: { text: string }[] = [];
-      while (i < messages.length && messages[i].type === "progress") {
-        batch.push({ text: (messages[i] as any).text });
-        i++;
-      }
-      groups.push({ kind: "progress-group", items: batch, id: i });
-    } else {
-      groups.push({ kind: "single", item: messages[i], id: i });
-      i++;
-    }
-  }
-  return groups;
-};
+  | { type: "chat"; kind: "agent-action"; role: "user" | "assistant"; text: string };
 
 const normalizeTodo = (todo: any) => {
   if (typeof todo === "string") {
@@ -66,26 +28,18 @@ const normalizeTodo = (todo: any) => {
   };
 };
 
-const getAgentActionMeta = (text: string) => {
+const getAgentActionText = (text: string) => {
   const value = text.trim();
-  const lowered = value.toLowerCase();
-  const isRead = lowered.includes("read") || lowered.includes("reading") || lowered.includes("preview");
-  const label = lowered.includes("created")
-    ? "Created"
-    : lowered.includes("edited")
-      ? "Edited"
-      : lowered.includes("updated")
-        ? "Updated"
-        : isRead
-          ? "Reading"
-          : "Action";
+  const normalized = value
+    .replace(/\bcreating\b/gi, "Created")
+    .replace(/\bupdating\b/gi, "Updated")
+    .replace(/\bediting\b/gi, "Edited")
+    .replace(/\bgenerating\b/gi, "Generated");
 
-  return {
-    Icon: isRead ? Eye : Pencil,
-    label,
-    text: value,
-  };
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 };
+
+const isPendingAgentAction = (text: string) => /\b(Creating|Updating|Editing|Generating)\b/i.test(text.trim());
 
 const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; loading?: boolean }) => {
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -94,12 +48,8 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  const groups = groupMessages(messages);
-
-  console.log("Rendering ChatArea with messages:", messages);
-
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden border border-[#28282A] bg-[#111114] text-white">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[15px] border border-[#28282A] bg-[#111114] text-white">
       {/* Header */}
       <div className="flex items-center gap-2.5 border-b border-[#28282A] px-4 py-3">
         <AxionAvatar />
@@ -123,67 +73,30 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
           </div>
         )}
 
-        {groups.map((group) => {
-          if (group.kind === "progress-group") {
-            return (
-              <div key={group.id} className="flex items-start gap-2.5">
-                <AxionAvatar />
-                <div className="min-w-0 flex-1 pt-0.5">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-white/28">
-                    Axion
-                  </p>
-                  <div className="overflow-hidden rounded-lg border border-white/[0.07] bg-[#17171a]">
-                    <div className="border-b border-white/[0.05] px-3 py-1.5">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/25">
-                        Generating files
-                      </p>
-                    </div>
-                    <div className="divide-y divide-white/[0.04]">
-                      {group.items.map((prog, idx) => {
-                        const filePath = extractFilePath(prog.text);
-                        return (
-                          <div key={idx} className="flex items-center gap-3 px-3 py-2">
-                            <span className="relative flex h-1.5 w-1.5 shrink-0">
-                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/20" />
-                              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white/32" />
-                            </span>
-                            <span className="shrink-0 text-white/30">
-                              <FileIcon path={filePath} />
-                            </span>
-                            <code className="truncate font-mono text-[11.5px] text-white/60">
-                              {filePath}
-                            </code>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
+        {messages.map((item, index) => {
+          if (item.type !== "chat") {
+            return null;
           }
-
-          const { item } = group;
 
           if (item.type === "chat" && item.role === "user") {
             return (
-              <div key={group.id} className="flex justify-end">
+              <div key={index} className="flex justify-end">
                 <div className="max-w-[82%] rounded-2xl rounded-br-sm border border-white/[0.08] bg-[#222226] px-3.5 py-2.5">
                   {item.kind === "text" || item.kind === "agent-action" ? (
                     <p className="whitespace-pre-wrap text-sm leading-[1.65] text-white/85">{item.text}</p>
                   ) : (
-                    <div className="space-y-2">
+                    <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03]">
                       {item.todos.map((todo, idx) => {
                         const normalized = normalizeTodo(todo);
                         return (
                           <div
                             key={`${normalized.objective}-${idx}`}
-                            className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-left"
+                            className="flex items-center gap-2.5 border-b border-white/[0.05] px-3 py-2.5 text-left last:border-b-0"
                           >
-                            <p className="text-sm font-medium text-white/90">{normalized.objective}</p>
-                            <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-white/40">
-                              {normalized.type}
-                            </p>
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-white/55">
+                              <ListTodo className="h-3.5 w-3.5" />
+                            </span>
+                            <p className="min-w-0 text-sm text-white/88">{normalized.objective}</p>
                           </div>
                         );
                       })}
@@ -197,23 +110,25 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
           if (item.type === "chat" && item.role === "assistant") {
             if (item.kind === "todos") {
               return (
-                <div key={group.id} className="flex items-start gap-2.5">
+                <div key={index} className="flex items-start gap-2.5">
                   <AxionAvatar />
                   <div className="min-w-0 flex-1 pt-0.5">
                     <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-white/28">
                       Axion
                     </p>
-                    <div className="space-y-2">
+                    <div className="overflow-hidden rounded-xl border border-[#34343A] bg-[#17171a] shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
                       {item.todos.map((todo, idx) => {
                         const normalized = normalizeTodo(todo);
                         return (
                           <div
                             key={`${normalized.objective}-${idx}`}
-                            className="rounded-xl border border-white/[0.07] bg-[#17171a] px-3.5 py-3"
+                            className="flex items-center gap-3 border-b border-white/[0.05] px-3.5 py-3 last:border-b-0"
                           >
-                            <p className="text-sm font-medium text-white/90">{normalized.objective}</p>
-                            <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-white/40">
-                              {normalized.type}
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-white/62">
+                              <ListTodo className="h-3.5 w-3.5" />
+                            </span>
+                            <p className="min-w-0 text-sm font-medium text-white/88">
+                              {normalized.objective}
                             </p>
                           </div>
                         );
@@ -225,31 +140,35 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
             }
 
             if (item.kind === "agent-action") {
-              const actionMeta = getAgentActionMeta(item.text);
-              const Icon = actionMeta.Icon;
+              const isPending = isPendingAgentAction(item.text);
+              const actionText = isPending ? item.text.trim() : getAgentActionText(item.text);
 
               return (
-                <div key={group.id} className="flex items-start gap-2.5">
+                <div key={index} className="flex items-start gap-2.5">
                   <AxionAvatar />
                   <div className="min-w-0 flex-1 pt-0.5">
                     <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-white/28">
                       Axion
                     </p>
-                    <div className="w-full rounded-xl border border-[#34343A] bg-[#17171a] px-3.5 py-3">
-                      <div className="flex items-center gap-2 text-white/70">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03]">
-                          <Icon className="h-4 w-4" />
+                    <div className="w-full rounded-xl border border-[#34343A] bg-[#17171a] px-3.5 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-white/[0.03] ${
+                            isPending ? "border-[#7c3aed]/30 text-[#a855f7]" : "border-white/[0.08] text-white/65"
+                          }`}
+                        >
+                          {isPending ? (
+                            <LoaderCircle className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Check className="h-4 w-4" />
+                          )}
                         </span>
-                        <div>
-                          <p className="text-sm font-medium text-white/88">{actionMeta.label}</p>
-                          <p className="text-[11px] uppercase tracking-[0.14em] text-white/36">
-                            {actionMeta.label === "Reading" ? "Preview action" : "File action"}
+                        <div className="min-w-0 flex-1">
+                          <p className="whitespace-pre-wrap text-sm font-medium leading-[1.6] text-white/84">
+                            {actionText}
                           </p>
                         </div>
                       </div>
-                      <p className="mt-3 whitespace-pre-wrap text-sm leading-[1.65] text-white/72">
-                        {actionMeta.text}
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -257,7 +176,7 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
             }
 
             return (
-              <div key={group.id} className="flex items-start gap-2.5">
+              <div key={index} className="flex items-start gap-2.5">
                 <AxionAvatar />
                 <div className="min-w-0 flex-1 pt-0.5">
                   <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-white/28">

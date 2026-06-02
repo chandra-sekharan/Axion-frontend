@@ -105,9 +105,14 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
   };
 
   return (
-    <div className="box-border h-screen overflow-hidden bg-[#111114] pt-2 pb-4 pr-2">
+    <div className="box-border h-screen overflow-hidden bg-[#111114] pt-2 pb-4 pl-2 pr-2">
       <div className="mx-auto flex h-full min-h-0 flex-col gap-[5px] overflow-hidden">
-        <ProjectTopBar workspaceView={workspaceView} onViewChange={setWorkspaceView} />
+        <ProjectTopBar
+          projectId={projectId}
+          projectName={generatedProject?.project?.name}
+          workspaceView={workspaceView}
+          onViewChange={setWorkspaceView}
+        />
         <div className="flex min-h-0 flex-1 gap-[5px] overflow-hidden">
         <div className="flex h-full min-h-0 w-[28%] flex-col overflow-hidden">
           <div className="min-h-0 flex-1 overflow-hidden">
@@ -115,7 +120,7 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
               <ChatArea messages={chatItems} loading={isLoading} />
             </div>
           </div>
-          <div className="bg-[#111114]">
+          <div className="mt-[5px] bg-[#111114]">
             <PromptComposer
               onSubmit={handlePromptSubmit}
               isSubmitting={isLoading}

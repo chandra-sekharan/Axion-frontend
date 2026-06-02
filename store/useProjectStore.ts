@@ -6,11 +6,15 @@ type Project = {
   name: string
   initialPrompt: string
   projectModel: string
+  accessType?: "owner" | "shared"
 }
 
 type ApiProject = Project & {
   _id?: string
 }
+
+const normalizeAccessType = (value: unknown): Project["accessType"] =>
+  value === "shared" ? "shared" : "owner"
 
 type ProjectState = {
   projects: Project[]
@@ -20,13 +24,14 @@ type ProjectState = {
   error: string | null
   fetchProjects: (userId: string) => Promise<void>
   fetchProjectById: (projectId: string) => Promise<Project | null>
+  shareProject: (projectId: string, email: string) => Promise<{ success: boolean; message: string }>
   createProject: (data: {
     name: string
     initialPrompt: string
     projectModel: string
   }) => Promise<string>
   deleteProject: (projectId: string) => Promise<void>
-
+  downloadProject: (projectId: string) => Promise<void>
   setCurrentProject: (id: string) => void
 }
 
@@ -55,7 +60,8 @@ export const useProjectStore = create<ProjectState>((set) => ({
             id: project.id ?? project._id ?? "",
             name: project.name,
             initialPrompt: project.initialPrompt,
-            projectModel: project.projectModel
+            projectModel: project.projectModel,
+            accessType: normalizeAccessType(project.accessType)
           }))
         : []
 
@@ -87,7 +93,8 @@ export const useProjectStore = create<ProjectState>((set) => ({
         id: data?.project?._id ?? data.project._id ?? "",
         name: data?.project?.name,
         initialPrompt: data?.project?.initialPrompt,
-        projectModel: data?.project?.projectModel
+        projectModel: data?.project?.projectModel,
+        accessType: normalizeAccessType(data?.project?.accessType)
       }
 
       set({ currentProject: project, isLoading: false })
@@ -167,7 +174,81 @@ export const useProjectStore = create<ProjectState>((set) => ({
     }
   },
 
-  
+
+  downloadProject: async (projectId) => {
+    try {
+      const token = useUserStore.getState().token
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/projects/${projectId}/download`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      )
+
+      if (!res.ok) {
+        throw new Error("Failed to download project")
+      }
+
+      const blob = await res.blob()
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `${projectId}.zip`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      window.URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error(err)
+      set({ error: "Failed to download project" })
+    }
+  },
+
+  async shareProject(projectId: string, email: string) {
+    try {
+      const token = useUserStore.getState().token
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/share`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          projectId,
+          email
+        })
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        throw new Error(data?.message || "Failed to share project")
+      }
+
+      if (res.status === 200) {
+        return {
+          success: true,
+          message: data?.message || "Project shared successfully"
+        }
+      }
+
+      return {
+        success: false,
+        message: data?.message || "Unexpected response from server"
+      }
+    } catch (err) {
+      console.error(err)
+      set({ error: "Failed to share project" })
+      return {
+        success: false,
+        message: err instanceof Error ? err.message : "Failed to share project"
+      }
+    }
+  },
+
   setCurrentProject: (id) => {
     set({ currentProjectId: id })
   }

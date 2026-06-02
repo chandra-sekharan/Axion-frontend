@@ -92,10 +92,8 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
 
   useEffect(() => {
     if (filePaths.length === 0) {
-      setOpenFiles([]);
-      if (selectedFile) {
-        setSelectedFile("");
-      }
+      setOpenFiles((currentOpenFiles) => (currentOpenFiles.length === 0 ? currentOpenFiles : []));
+      setSelectedFile((currentSelectedFile) => (currentSelectedFile ? "" : currentSelectedFile));
       return;
     }
 

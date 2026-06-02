@@ -76,7 +76,7 @@ const PreviewSection: React.FC<PreviewSectionProps> = ({ item, projectName }) =>
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 p-4">
+      <div className="min-h-0 flex-1 p-2">
         {previewUrl ? (
           <div className="h-full overflow-hidden rounded-[14px] border border-[#28282A] bg-black">
             <iframe

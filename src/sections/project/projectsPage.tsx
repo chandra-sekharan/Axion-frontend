@@ -10,7 +10,8 @@ import {
   ChevronRight,
   FolderKanban,
   Plus,
-  Search
+  Search,
+  Users
 } from 'lucide-react'
 
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar'
@@ -20,6 +21,7 @@ type StoreProject = {
   id: string
   name: string
   initialPrompt: string
+  accessType?: 'owner' | 'shared'
 }
 
 type PersistedUserStore = {
@@ -265,6 +267,15 @@ export default function ProjectsPage() {
                           <p className="line-clamp-3 text-xs leading-5 text-gray-400">
                             {item.initialPrompt || 'No initial prompt available for this project.'}
                           </p>
+
+                          {item.accessType === 'shared' ? (
+                            <div className="pt-1">
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3a3a42] bg-[#2a2b30] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-white/62">
+                                <Users size={12} />
+                                Shared
+                              </span>
+                            </div>
+                          ) : null}
                         </div>
                       </article>
                     </Link>
