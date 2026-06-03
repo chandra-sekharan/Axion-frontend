@@ -39,7 +39,7 @@ const getAgentActionText = (text: string) => {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 };
 
-const isPendingAgentAction = (text: string) => /\b(Creating|Updating|Editing|Generating)\b/i.test(text.trim());
+const isPendingAgentAction = (text: string) => /\b(Creating|Updating|Editing|Generating|Reading)\b/i.test(text.trim());
 
 const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; loading?: boolean }) => {
   const bottomRef = useRef<HTMLDivElement>(null);

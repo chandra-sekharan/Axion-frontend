@@ -47,8 +47,10 @@ const ProjectTopBar: React.FC<ProjectTopBarProps> = ({ projectId,  projectName, 
     <>
       <div className="flex h-11 shrink-0 overflow-hidden rounded-[15px] border border-[#28282A] bg-[#0f1013]">
         <div className="flex w-[28%] items-center gap-2 border-r border-[#28282A] bg-[#111114] px-4">
-          <Image src="/logo.png" alt="Axion" width={20} height={20} className="h-5 w-5 rounded-sm" />
-          <p className="font-primary text-[1rem] font-semibold text-white">Axion</p>
+          <a href="/dashboard" className="flex items-center gap-2">
+            <Image src="/logo.png" alt="Axion" width={20} height={20} className="h-5 w-5 rounded-sm" />
+            <p className="font-primary text-[1rem] font-semibold text-white">Axion</p>
+          </a>
           <span className="text-sm font-medium text-[#7f8694]">/</span>
           <p className="truncate text-sm font-medium text-[#d7dbe4]">{projectName || "Untitled Project"}</p>
         </div>
@@ -142,8 +144,7 @@ const ProjectTopBar: React.FC<ProjectTopBarProps> = ({ projectId,  projectName, 
                     className="flex h-9 w-9 shrink-0 items-center justify-center"
                     style={{
                       borderRadius: "12px",
-                      background: "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)",
-                      boxShadow: "0 4px 14px rgba(124,58,237,0.35), inset 0 1px 0 rgba(255,255,255,0.15)",
+                      background: "rgb(147 51 234)",
                     }}
                   >
                     <Share2 size={15} color="#fff" />
@@ -234,13 +235,12 @@ const ProjectTopBar: React.FC<ProjectTopBarProps> = ({ projectId,  projectName, 
                     borderRadius: "10px",
                     border: "1px solid rgba(139,92,246,0.5)",
                     background: shareEmail.trim() && !isSharing
-                      ? "linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)"
+                      ? "rgb(147 51 234)"
                       : "rgba(255,255,255,0.06)",
                     color: shareEmail.trim() && !isSharing ? "#fff" : "rgba(180,185,200,0.45)",
                     fontSize: "12px",
                     fontWeight: 600,
                     cursor: !shareEmail.trim() || isSharing ? "not-allowed" : "pointer",
-                    boxShadow: shareEmail.trim() && !isSharing ? "0 4px 14px rgba(124,58,237,0.3)" : "none",
                     transition: "all 0.15s ease",
                     whiteSpace: "nowrap",
                   }}

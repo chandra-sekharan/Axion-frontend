@@ -11,6 +11,7 @@ import {
   FolderKanban,
   Plus,
   Search,
+  Trash2,
   Users
 } from 'lucide-react'
 
@@ -65,7 +66,7 @@ export default function ProjectsPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [userId, setUserId] = useState<string | null>(null)
 
-  const { projects, isLoading, error, fetchProjects, setCurrentProject } = useProjectStore()
+  const { projects, isLoading, error, fetchProjects, setCurrentProject, deleteProject } = useProjectStore()
 
   useEffect(() => {
     setUserId(getPersistedUserId())
@@ -214,7 +215,7 @@ export default function ProjectsPage() {
                 {paginatedItems.map((item) => {
                   if ('isNew' in item) {
                     return (
-                      <Link key="new-project" href="/projects/new" className="group">
+                      <Link key="new-project" href="/dashboard" className="group">
                         <article className="flex min-h-[260px] flex-col overflow-hidden rounded-xl border border-dotted border-[#404048] bg-[#151517] transition hover:border-gray-600">
                           <div className="flex h-44 items-center justify-center border-b border-[#2A2A2F] bg-[#18181B] p-2">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#404048] transition group-hover:bg-gray-600">
@@ -254,6 +255,29 @@ export default function ProjectsPage() {
                               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                             />
                           </div>
+
+                          {item.accessType !== 'owner' ? null : (
+                            <button
+                              onClick={(e) => {
+                                e.preventDefault()
+                                e.stopPropagation()
+                                void deleteProject(item.id)
+                              }}
+                              className="absolute right-4 top-4 z-10 flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white opacity-0 backdrop-blur-sm transition hover:bg-red-500/80 hover:text-white group-hover:opacity-100"
+                              title="Delete project"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+
+                          {item.accessType === 'shared' ? (
+                            <div className="absolute bottom-4 left-4 z-10">
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3a3a42] bg-[#2a2b30]/90 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-white backdrop-blur-sm">
+                                <Users size={12} />
+                                Shared
+                              </span>
+                            </div>
+                          ) : null}
                         </div>
 
                         <div className="flex flex-1 flex-col space-y-2 p-4">
@@ -268,14 +292,6 @@ export default function ProjectsPage() {
                             {item.initialPrompt || 'No initial prompt available for this project.'}
                           </p>
 
-                          {item.accessType === 'shared' ? (
-                            <div className="pt-1">
-                              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3a3a42] bg-[#2a2b30] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-white/62">
-                                <Users size={12} />
-                                Shared
-                              </span>
-                            </div>
-                          ) : null}
                         </div>
                       </article>
                     </Link>
