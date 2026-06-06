@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FileCode2, Search, X } from "lucide-react";
 import FileTree from "./components/FileTree";
 import CodeEditor from "./CodeEditor";
+import { useProjectStore } from "@/store/useProjectStore";
 
 type EditorItem =
   | {
@@ -29,16 +30,19 @@ type EditorItem =
 
 interface EditorProps {
   items: EditorItem[];
+  projectId?: string;
   onFileChange?: (filePath: string, content: string) => void;
 }
 
 type ExplorerMode = "files" | "search";
 
-const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
+const Editor: React.FC<EditorProps> = ({ items, projectId, onFileChange }) => {
   const [selectedFile, setSelectedFile] = useState<string>("");
   const [openFiles, setOpenFiles] = useState<string[]>([]);
   const [explorerMode, setExplorerMode] = useState<ExplorerMode>("files");
   const [searchQuery, setSearchQuery] = useState("");
+  const { saveProject } = useProjectStore();
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fileMap = useMemo<Record<string, string>>(() => {
     return items.reduce<Record<string, string>>((accumulator, item) => {
@@ -169,7 +173,28 @@ const Editor: React.FC<EditorProps> = ({ items, onFileChange }) => {
     }
 
     onFileChange?.(selectedFile, newContent);
+
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+
+    if (!projectId) return;
+
+    saveTimerRef.current = setTimeout(() => {
+      void saveProject(projectId, {
+        filePath: selectedFile,
+        code: newContent,
+      });
+    }, 1500);
   };
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, []);
 
   return (
     <div className="flex h-full bg-[#0f1013] text-[#d4d4d4]">

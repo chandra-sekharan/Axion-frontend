@@ -32,6 +32,7 @@ type ProjectState = {
   }) => Promise<string>
   deleteProject: (projectId: string) => Promise<void>
   downloadProject: (projectId: string) => Promise<void>
+  saveProject: (projectId: string, data: { filePath: string; code: string }) => Promise<void>
   setCurrentProject: (id: string) => void
 }
 
@@ -246,6 +247,32 @@ export const useProjectStore = create<ProjectState>((set) => ({
         success: false,
         message: err instanceof Error ? err.message : "Failed to share project"
       }
+    }
+  },
+
+  async saveProject(projectId, projectData) {
+    try {
+      const token = useUserStore.getState().token
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/save`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          projectId,
+          ...projectData
+        })
+      })
+      
+      if (!res.ok) {
+        const data = await res.json()
+        throw new Error(data?.message || "Failed to save project")
+      }
+    } catch (err) {
+      console.error(err)
+      set({ error: "Failed to save project" })
     }
   },
 

@@ -135,7 +135,7 @@ const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
             <div className="min-h-0 flex-1 overflow-hidden">
               {workspaceView === "code" ? (
                 <div className="h-full min-h-0 overflow-hidden">
-                  <Editor items={items} />
+                  <Editor items={items} projectId={projectId} />
                 </div>
               ) : (
                 <PreviewSection
