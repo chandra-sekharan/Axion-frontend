@@ -1,96 +1,226 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronDown, FolderKanban, LayoutGrid, PanelsTopLeft, Search, Settings } from 'lucide-react'
+import { ChevronDown, FolderKanban, LayoutGrid, PanelsTopLeft, Search, Settings, User, Users, X } from 'lucide-react'
+import { useProjectStore } from '@/store/useProjectStore'
+import { useUserStore } from '@/store/useUserStore'
+import { useUserManagementStore } from '@/store/useUserManagementStore'
+import { useCreditStore } from '@/store/useCreditStore'
 
 const menuItems = [
   { label: 'Dashboard', icon: LayoutGrid, href: '/dashboard' },
   { label: 'Projects', icon: FolderKanban, href: '/projects' },
+  { label: 'Users', icon: Users, href: '/users' },
   { label: 'Templates', icon: PanelsTopLeft, href: '/templates' },
   { label: 'Settings', icon: Settings, href: '/settings' },
 ]
 
 export default function DashboardSidebar() {
   const pathname = usePathname()
+  const [isProfileOpen, setIsProfileOpen] = useState(false)
+  const user = useUserStore((state) => state.user)
+  const { projects, fetchProjects, setCurrentProject } = useProjectStore()
+  const { selectedUser, getUser, isLoading: userLoading } = useUserManagementStore()
+  const { creditsByUserId, getUserCredits, isLoading: creditsLoading } = useCreditStore()
+  const recentProjects = projects.slice(0, 3)
+  const profileUser = selectedUser?.id === user?.id ? selectedUser : user
+  const userCredits = user?.id ? creditsByUserId[user.id] : null
+  const userInitial = (profileUser?.username || profileUser?.email || 'A').charAt(0).toUpperCase()
+  const userEmail = profileUser?.email || 'account@axion.ai'
+  const userName = profileUser?.username || 'Axion User'
+  const userPlan = profileUser && 'userPlan' in profileUser ? profileUser.userPlan || 'free' : 'free'
+  const userEnabled = profileUser && 'enabled' in profileUser ? profileUser.enabled !== false : true
+  const balanceCredits = userCredits?.balanceCredits ?? userCredits?.remainingCredits ?? 0
+  const totalToppedUpCredits = userCredits?.totalToppedUpCredits ?? userCredits?.credits ?? 0
+  const totalSpentCredits = userCredits?.totalSpentCredits ?? userCredits?.usedCredits ?? 0
+  const remainingCredits = Math.max(balanceCredits - totalSpentCredits, 0)
+
+  useEffect(() => {
+    if (!user?.id || projects.length > 0) {
+      return
+    }
+
+    void fetchProjects(user.id)
+  }, [fetchProjects, projects.length, user?.id])
+
+  const handleOpenProfile = () => {
+    setIsProfileOpen(true)
+
+    if (!user?.id) {
+      return
+    }
+
+    void getUser(user.id)
+    void getUserCredits(user.id)
+  }
 
   return (
-    <aside className='flex h-full min-h-[calc(100vh-8rem)] w-full flex-col justify-between rounded-[20px] bg-[#111114]'>
-      <div>
-        <div className='flex items-start gap-3 pb-2'>
-          <div className='flex h-12 w-12 shrink-0 items-start justify-center rounded-[8px]'>
-            <img src='/logo.png' alt='Axion Logo' className='h-9 w-9 object-contain' />
+    <>
+      <aside className='flex h-full min-h-[calc(100vh-8rem)] w-full flex-col justify-between rounded-[20px] bg-[#111114]'>
+        <div>
+          <div className='flex items-start gap-3 pb-2'>
+            <div className='flex h-12 w-12 shrink-0 items-start justify-center rounded-[8px]'>
+              <img src='/logo.png' alt='Axion Logo' className='h-9 w-9 object-contain' />
+            </div>
+            <div>
+              <p className='font-primary text-[1.3rem] text-white'>Axion AI</p>
+            </div>
           </div>
-          <div>
-            <p className='font-primary text-[1.3rem] text-white'>Axion AI</p>
+
+          <div className='mb-5 flex items-center gap-3 rounded-[8px] bg-[#1b1b1f] px-4 py-3'>
+            <Search className='h-4 w-4 shrink-0 text-[#a3a3ac]' strokeWidth={2} />
+            <input
+              type='text'
+              placeholder='Search'
+              className='w-full bg-transparent font-secondary text-[13px] text-[#a3a3ac] outline-none placeholder:text-[#a3a3ac]/50'
+            />
+          </div>
+
+          <nav className='mt-5 space-y-2'>
+            {menuItems.map((item) => {
+              const Icon = item.icon
+              const isActive = pathname === item.href
+
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className={`flex w-full items-center gap-3 rounded-[8px] p-[8px] text-left transition ${
+                    isActive ? 'bg-[#2b2b30] text-white' : 'text-[#a3a3ac] hover:bg-white/[0.03] hover:text-white'
+                  }`}
+                >
+                  <span className='flex h-5 w-5 shrink-0 items-center justify-center'>
+                    <Icon className='h-[18px] w-[18px]' strokeWidth={2} />
+                  </span>
+                  <span className='font-secondary text-[13px]'>
+                    {item.label}
+                  </span>
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className='my-4 h-px bg-[#29292C]'></div>
+
+          <div className='mt-4'>
+            <p className='mb-3 font-secondary text-xs pl-[8px] text-[#a3a3ac] tracking-wider'>Recents</p>
+            <div>
+              {recentProjects.length > 0 ? (
+                recentProjects.map((project) => (
+                  <Link
+                    key={project.id}
+                    href={`/projects/${project.id}`}
+                    onClick={() => setCurrentProject(project.id)}
+                    className='block w-full rounded-[8px] m-0 p-[8px] text-left transition hover:bg-white/[0.03]'
+                  >
+                    <p className='truncate font-secondary text-[12px] text-white'>
+                      {project.name || 'Untitled Project'}
+                    </p>
+                  </Link>
+                ))
+              ) : (
+                <p className='px-[8px] py-2 font-secondary text-[12px] text-[#6f6f79]'>
+                  No recent projects
+                </p>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className='mb-5 flex items-center gap-3 rounded-[8px] bg-[#1b1b1f] px-4 py-3'>
-          <Search className='h-4 w-4 shrink-0 text-[#a3a3ac]' strokeWidth={2} />
-          <input
-            type='text'
-            placeholder='Search'
-            className='w-full bg-transparent font-secondary text-[13px] text-[#a3a3ac] outline-none placeholder:text-[#a3a3ac]/50'
-          />
-        </div>
+        <button
+          type='button'
+          onClick={handleOpenProfile}
+          className='w-full rounded-[12px] border border-[#29292C] px-2.5 py-1.5 text-left transition hover:bg-white/[0.03]'
+        >
+          <div className='flex items-center gap-3'>
+            <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#232329] font-secondary text-sm text-white'>
+              {userInitial}
+            </div>
+            <div className='min-w-0 flex-1'>
+              <p className='truncate font-secondary text-[13px] text-[#a3a3ac]'>{userEmail}</p>
+            </div>
+            <span className='inline-flex items-center rounded-full bg-[#102417] px-2 py-0.5 font-secondary text-[11px] capitalize text-[#4ade80]'>
+              {userPlan}
+            </span>
+            <ChevronDown className='h-4 w-4 shrink-0 text-[#a3a3ac]' strokeWidth={2} />
+          </div>
+        </button>
+      </aside>
 
-        <nav className='mt-5 space-y-2'>
-          {menuItems.map((item) => {
-            const Icon = item.icon
-            const isActive = pathname === item.href
-
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={`flex w-full items-center gap-3 rounded-[8px] p-[8px] text-left transition ${
-                  isActive ? 'bg-[#2b2b30] text-white' : 'text-[#a3a3ac] hover:bg-white/[0.03] hover:text-white'
-                }`}
+      {isProfileOpen ? (
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4'>
+          <div className='w-full max-w-md rounded-[12px] border border-[#29292C] bg-[#131316] p-5 shadow-2xl'>
+            <div className='mb-5 flex items-start justify-between gap-4'>
+              <div className='flex items-center gap-3'>
+                <div className='flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#232329] text-white'>
+                  <User size={20} />
+                </div>
+                <div>
+                  <h2 className='font-primary text-xl font-semibold text-white'>User Profile</h2>
+                  <p className='font-secondary text-xs text-[#8f8f9b]'>
+                    Read-only account and credit details.
+                  </p>
+                </div>
+              </div>
+              <button
+                type='button'
+                onClick={() => setIsProfileOpen(false)}
+                className='flex h-8 w-8 items-center justify-center rounded-[8px] text-[#a3a3ac] transition hover:bg-white/[0.05] hover:text-white'
+                title='Close profile'
               >
-                <span className='flex h-5 w-5 shrink-0 items-center justify-center'>
-                  <Icon className='h-[18px] w-[18px]' strokeWidth={2} />
-                </span>
-                <span className='font-secondary text-[13px]'>
-                  {item.label}
-                </span>
-              </Link>
-            )
-          })}
-        </nav>
+                <X size={17} />
+              </button>
+            </div>
 
-        <div className='my-4 h-px bg-[#29292C]'></div>
+            <div className='space-y-4'>
+              <div className='rounded-[10px] border border-[#29292C] bg-[#18181B] p-4'>
+                <p className='mb-3 font-secondary text-xs text-[#8f8f9b]'>User Details</p>
+                <div className='space-y-3'>
+                  <ProfileRow label='Name' value={userName} />
+                  <ProfileRow label='Email' value={userEmail} />
+                  <ProfileRow label='User Id' value={user?.id || 'Not available'} />
+                  <ProfileRow label='Plan' value={String(userPlan)} />
+                  <ProfileRow label='Status' value={userEnabled ? 'Enabled' : 'Disabled'} />
+                </div>
+              </div>
 
-        <div className='mt-4'>
-          <p className='mb-3 font-secondary text-xs pl-[8px] text-[#a3a3ac] tracking-wider'>Recents</p>
-          <div>
-            <button className='w-full rounded-[8px] m-0 p-[8px] text-left transition hover:bg-white/[0.03]'>
-              <p className='truncate font-secondary text-[12px] text-white'>Project Alpha</p>
-            </button>
-            <button className='w-full rounded-[8px] m-0 p-[8px] text-left transition hover:bg-white/[0.03]'>
-              <p className='truncate font-secondary text-[12px] text-white'>Web Dashboard</p>
-            </button>
-            <button className='w-full rounded-[8px] m-0 p-[8px] text-left transition hover:bg-white/[0.03]'>
-              <p className='truncate font-secondary text-[12px] text-white'>Mobile App</p>
-            </button>
+              <div className='rounded-[10px] border border-[#29292C] bg-[#18181B] p-4'>
+                <p className='mb-3 font-secondary text-xs text-[#8f8f9b]'>Credits</p>
+                <div className='grid grid-cols-2 gap-3'>
+                  <CreditBox label='Balance' value={balanceCredits} />
+                  <CreditBox label='Top Up' value={totalToppedUpCredits} />
+                  <CreditBox label='Used' value={totalSpentCredits} />
+                  <CreditBox label='Remaining' value={remainingCredits} />
+                </div>
+              </div>
+
+              {userLoading || creditsLoading ? (
+                <p className='font-secondary text-xs text-[#8f8f9b]'>Loading latest details...</p>
+              ) : null}
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
+    </>
+  )
+}
 
-      <div className='rounded-[12px] border border-[#29292C] px-2.5 py-1.5'>
-        <div className='flex items-center gap-3'>
-          <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#232329] font-secondary text-sm text-white'>
-            A
-          </div>
-          <div className='min-w-0 flex-1'>
-            <p className='truncate font-secondary text-[13px] text-[#a3a3ac]'>account@axion.ai</p>
-          </div>
-          <span className='inline-flex items-center rounded-full bg-[#102417] px-2 py-0.5 font-secondary text-[11px] text-[#4ade80]'>
-            Free
-          </span>
-          <ChevronDown className='h-4 w-4 shrink-0 text-[#a3a3ac]' strokeWidth={2} />
-        </div>
-      </div>
-    </aside>
+function ProfileRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className='flex items-center justify-between gap-4'>
+      <p className='font-secondary text-xs text-[#8f8f9b]'>{label}</p>
+      <p className='truncate text-right font-secondary text-xs text-white'>{value}</p>
+    </div>
+  )
+}
+
+function CreditBox({ label, value }: { label: string; value: number }) {
+  return (
+    <div className='rounded-[8px] bg-[#202026] p-3'>
+      <p className='font-secondary text-[11px] text-[#8f8f9b]'>{label}</p>
+      <p className='mt-1 font-secondary text-lg font-semibold text-white'>{value}</p>
+    </div>
   )
 }
