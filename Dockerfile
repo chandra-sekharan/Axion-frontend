@@ -2,6 +2,8 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+ENV NEXT_PUBLIC_API_URL=https://api.axiondev.in
+
 COPY package*.json ./
 RUN npm ci
 
