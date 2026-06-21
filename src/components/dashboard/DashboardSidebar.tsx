@@ -9,12 +9,15 @@ import { useUserStore } from '@/store/useUserStore'
 import { useUserManagementStore } from '@/store/useUserManagementStore'
 import { useCreditStore } from '@/store/useCreditStore'
 
-const menuItems = [
+const baseMenuItems = [
   { label: 'Dashboard', icon: LayoutGrid, href: '/dashboard' },
   { label: 'Projects', icon: FolderKanban, href: '/projects' },
-  { label: 'Users', icon: Users, href: '/users' },
   { label: 'Templates', icon: PanelsTopLeft, href: '/templates' },
   { label: 'Settings', icon: Settings, href: '/settings' },
+]
+
+const adminMenuItems = [
+  { label: 'Users', icon: Users, href: '/users' },
 ]
 
 export default function DashboardSidebar() {
@@ -79,7 +82,7 @@ export default function DashboardSidebar() {
           </div>
 
           <nav className='mt-5 space-y-2'>
-            {menuItems.map((item) => {
+            {[...baseMenuItems, ...(user?.admin ? adminMenuItems : [])].map((item) => {
               const Icon = item.icon
               const isActive = pathname === item.href
 
