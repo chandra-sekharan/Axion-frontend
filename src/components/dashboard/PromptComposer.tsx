@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react'
 import { ArrowUp, ChevronsUpDown, Mic, Plus, SendHorizonal } from 'lucide-react'
 import { Button } from '@/src/components/ui/button'
 import { useProjectStore } from '@/store/useProjectStore'
+import { useUserStore } from '@/store/useUserStore'
 
-const modelOptions = ['deepseek/deepseek-v4-flash', 'Claude 3.5 Sonnet', 'nvidia/llama-nemotron-embed-vl-1b-v2:free', 'qwen/qwen3.7-max' , 'nvidia/nemotron-3-super-120b-a12b:free', 'minimax/minimax-m2.5:free']
 const placeholderTexts = [
   'Describe what you want to build...',
   'Create a todo app with dark theme...',
@@ -28,8 +28,10 @@ export default function PromptComposer({
   projectId
 }: PromptComposerProps) {
   const { currentProject, fetchProjectById } = useProjectStore()
+  const { user, token } = useUserStore()
+  const [models, setModels] = useState<string[]>([])
   const [prompt, setPrompt] = useState('')
-  const [selectedModel, setSelectedModel] = useState(modelOptions[0])
+  const [selectedModel, setSelectedModel] = useState('')
   const [isListening, setIsListening] = useState(false)
   const [displayedPlaceholder, setDisplayedPlaceholder] = useState('')
   const [placeholderIndex, setPlaceholderIndex] = useState(0)
@@ -37,10 +39,23 @@ export default function PromptComposer({
   const [isTyping, setIsTyping] = useState(true)
   const lockedProjectModel =
     projectId && currentProject?.id === projectId ? currentProject.projectModel : ''
-  const lockedModels = lockedProjectModel
-    ? modelOptions.filter((model) => model === lockedProjectModel)
-    : []
   const activeModel = lockedProjectModel || selectedModel
+
+  useEffect(() => {
+    if (!user?.id || !token) return
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/models/${user.id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          const names = data.map((m: { modelName: string }) => m.modelName)
+          setModels(names)
+          setSelectedModel(names[0])
+        }
+      })
+      .catch(() => {})
+  }, [user?.id, token])
 
   useEffect(() => {
     if (!projectId || currentProject?.id === projectId) {
@@ -162,7 +177,7 @@ export default function PromptComposer({
 
             {lockedProjectModel ? (
               <div className='flex h-8 items-center rounded-[18px] bg-[#404048] px-4 font-secondary text-[11px] text-white'>
-                {lockedModels[0] ?? lockedProjectModel}
+                {lockedProjectModel}
               </div>
             ) : (
               <div className='relative'>
@@ -171,7 +186,7 @@ export default function PromptComposer({
                   onChange={(event) => setSelectedModel(event.target.value)}
                   className='h-8 appearance-none rounded-[18px] bg-[#404048] px-4 pr-8 font-secondary text-[11px] text-white outline-none transition'
                 >
-                  {modelOptions.map((model) => (
+                  {models.map((model) => (
                     <option key={model} value={model}>
                       {model}
                     </option>
