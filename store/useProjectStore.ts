@@ -1,5 +1,9 @@
 import { create } from "zustand"
 import { useUserStore } from "./useUserStore"
+import { useSnackbarStore } from "./useSnackbarStore"
+
+const snack = (message: string, type: "success" | "error") =>
+  useSnackbarStore.getState().show(message, type)
 
 type Project = {
   id: string
@@ -156,13 +160,19 @@ export const useProjectStore = create<ProjectState>((set) => ({
     try {
       const token = useUserStore.getState().token
 
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/${projectId}`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/${projectId}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`
         }
       })
 
+      if (!res.ok) {
+        const data = await res.json().catch(() => null)
+        throw new Error(data?.message || "Failed to delete project")
+      }
+
+      snack("Project deleted.", "success")
       set((state) => ({
         projects: state.projects.filter(p => p.id !== projectId),
         currentProjectId:
@@ -170,8 +180,9 @@ export const useProjectStore = create<ProjectState>((set) => ({
         isLoading: false
       }))
     } catch (err) {
-      console.error(err)
-      set({ error: "Failed to delete project", isLoading: false })
+      const message = err instanceof Error ? err.message : "Failed to delete project"
+      snack(message, "error")
+      set({ error: message, isLoading: false })
     }
   },
 
@@ -201,9 +212,11 @@ export const useProjectStore = create<ProjectState>((set) => ({
       a.click()
       a.remove()
       window.URL.revokeObjectURL(url)
+      snack("Download started.", "success")
     } catch (err) {
-      console.error(err)
-      set({ error: "Failed to download project" })
+      const message = err instanceof Error ? err.message : "Failed to download project"
+      snack(message, "error")
+      set({ error: message })
     }
   },
 
@@ -229,24 +242,15 @@ export const useProjectStore = create<ProjectState>((set) => ({
         throw new Error(data?.message || "Failed to share project")
       }
 
-      if (res.status === 200) {
-        return {
-          success: true,
-          message: data?.message || "Project shared successfully"
-        }
-      }
+      const message = data?.message || "Project shared successfully"
+      snack(message, "success")
+      return { success: true, message }
 
-      return {
-        success: false,
-        message: data?.message || "Unexpected response from server"
-      }
     } catch (err) {
-      console.error(err)
-      set({ error: "Failed to share project" })
-      return {
-        success: false,
-        message: err instanceof Error ? err.message : "Failed to share project"
-      }
+      const message = err instanceof Error ? err.message : "Failed to share project"
+      snack(message, "error")
+      set({ error: message })
+      return { success: false, message }
     }
   },
 
@@ -271,8 +275,9 @@ export const useProjectStore = create<ProjectState>((set) => ({
         throw new Error(data?.message || "Failed to save project")
       }
     } catch (err) {
-      console.error(err)
-      set({ error: "Failed to save project" })
+      const message = err instanceof Error ? err.message : "Failed to save project"
+      snack(message, "error")
+      set({ error: message })
     }
   },
 

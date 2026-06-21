@@ -7,6 +7,7 @@ import { Chrome, Github, X, Loader } from 'lucide-react'
 import { Button } from '@/src/components/ui/button'
 import { Input } from '@/src/components/ui/input'
 import { useUserStore } from '@/store/useUserStore'
+import { useSnackbarStore } from '@/store/useSnackbarStore'
 
 type AuthMode = 'signup' | 'signin'
 
@@ -23,10 +24,11 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
   const register = useUserStore((state) => state.register)
   const isLoading = useUserStore((state) => state.isLoading)
 
+  const show = useSnackbarStore((state) => state.show)
+
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
 
   if (!open) return null
 
@@ -34,22 +36,19 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        setError('')
 
         try {
-          const response:any = isSignup
-            ? await register(username, email, password)
-            : await login(email, password)
+          const response:any = isSignup ? await register(username, email, password) : await login(email, password)
 
-          if (response.status === 200) {
+          if (response.success) {
+            show(response.message || (isSignup ? 'Account created! Welcome to Axion.' : 'Signed in successfully. Welcome back!'), 'success')
             setUsername('')
             setEmail('')
             setPassword('')
-            setError('')
             onClose()
             router.push('/dashboard')
           } else {
-            setError(response.message || 'Something went wrong. Please try again.')
+            show(response.message || 'Something went wrong. Please try again.', 'error')
           }
 
         } catch (err) {
@@ -58,7 +57,7 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
               ? err.message
               : 'Authentication failed. Please try again.'
 
-          setError(errorMessage)
+          show(errorMessage, 'error')
           console.error('Auth error:', err)
         }
       }
@@ -88,12 +87,6 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
             {isSignup ? 'Create your workspace' : 'Welcome back'}
           </h2>
 
-          {error && (
-            <div className='mt-4 rounded-lg bg-red-500/10 border border-red-500/30 p-3'>
-              <p className='text-sm text-red-400'>{error}</p>
-            </div>
-          )}
-
           <form onSubmit={handleSubmit} className='mt-5'>
             <div className='space-y-2.5'>
               {isSignup ? (
@@ -104,7 +97,7 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   disabled={isLoading}
-                  className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white placeholder:text-white/28 focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
+                  className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
                 />
               ) : null}
               <Input
@@ -114,7 +107,7 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isLoading}
-                className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white placeholder:text-white/28 focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
+                className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
               />
               <Input
                 type='password'
@@ -123,7 +116,7 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isLoading}
-                className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white placeholder:text-white/28 focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
+                className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
               />
             </div>
 
@@ -170,7 +163,6 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
               type='button'
               onClick={() => {
                 onModeChange(isSignup ? 'signin' : 'signup')
-                setError('')
                 setUsername('')
                 setEmail('')
                 setPassword('')

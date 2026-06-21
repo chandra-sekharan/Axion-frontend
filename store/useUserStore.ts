@@ -5,14 +5,15 @@ type User = {
   id: string
   username: string
   email: string
+  admin?: boolean
 }
 
 type UserState = {
   user: User | null
   token: string | null
   isLoading: boolean
-  login: (email: string, password: string) => Promise<any>
-  register: (username: string, email: string, password: string) => Promise<any>
+  login: (email: string, password: string) => Promise<{ success: boolean; message: string }>
+  register: (username: string, email: string, password: string) => Promise<{ success: boolean; message: string }>
   logout: () => void
 }
 
@@ -29,35 +30,23 @@ export const useUserStore = create<UserState>()(
         try {
           const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/user/login`, {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, password })
           })
 
           const data = await res.json()
-            console.log('Login response:', res)
-          set({
-            user: data.user,
-            token: data.token,
-            isLoading: false
-          })
 
-          return {
-            status: res.status,
-            isAutenticated: res.status === 200,
-            message: res.statusText || "Login successful"
+          if (res.ok) {
+            set({ user: data.user, token: data.token, isLoading: false })
+            return { success: true, message: data.message || "Signed in successfully" }
           }
 
-        } catch (err:any) {
-          console.error("Login failed", err)
           set({ isLoading: false })
+          return { success: false, message: data.message || "Login failed" }
 
-          return {
-            status: 500,
-            message: err.message || "Login failed" 
-          }
-
+        } catch (err: any) {
+          set({ isLoading: false })
+          return { success: false, message: err.message || "Login failed" }
         }
       },
 
@@ -67,47 +56,32 @@ export const useUserStore = create<UserState>()(
         try {
           const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/user/register`, {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ username, email, password })
           })
 
           const data = await res.json()
 
-          set({
-            user: data.user,
-            token: data.token,
-            isLoading: false
-          })
-
-          return {
-            status: res.status,
-            isAutenticated: res.status === 200,
-            message: res.statusText || "Registration successful"
+          if (res.ok) {
+            set({ user: data.user, token: data.token, isLoading: false })
+            return { success: true, message: data.message || "Account created successfully" }
           }
 
-        } catch (err:any) {
-          console.error("Register failed", err)
           set({ isLoading: false })
+          return { success: false, message: data.message || "Registration failed" }
 
-          return {
-            status: 500,
-            message: err.message || "Registration failed" 
-          }
-
+        } catch (err: any) {
+          set({ isLoading: false })
+          return { success: false, message: err.message || "Registration failed" }
         }
       },
 
       logout: () => {
-        set({
-          user: null,
-          token: null
-        })
+        set({ user: null, token: null })
       }
     }),
     {
-      name: "axion-user-store", 
+      name: "axion-user-store"
     }
   )
 )

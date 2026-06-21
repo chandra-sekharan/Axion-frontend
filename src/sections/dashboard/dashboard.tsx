@@ -35,7 +35,7 @@ export default function DashboardSection() {
                   Build Apps with Axion
                 </h1>
                 <p className='font-secondary text-md text-[#5d5d6a]'>
-                  Create Stunning Desktop Apps with AI-Powered Workflows
+                  Create Stunning Web Apps with AI-Powered Workflows
                 </p>
               </div>
               <div className='w-full max-w-[50%]'>

@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { useUserStore } from "./useUserStore"
+import { useSnackbarStore } from "./useSnackbarStore"
 
 export type UserCredits = {
   id?: string
@@ -38,9 +39,11 @@ type CreditState = {
 
 const getAuthHeaders = (): Record<string, string> => {
   const token = useUserStore.getState().token
-
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
+
+const snack = (message: string, type: "success" | "error") =>
+  useSnackbarStore.getState().show(message, type)
 
 const normalizeCredits = (credits: any): UserCredits => ({
   ...credits,
@@ -53,6 +56,8 @@ const getMessage = (data: any, fallback: string) =>
 
 const resolveCredits = (data: any) => normalizeCredits(data?.credits ?? data?.userCredits ?? data)
 
+const BASE = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/admin/user`
+
 export const useCreditStore = create<CreditState>((set) => ({
   userCredits: null,
   creditsByUserId: {},
@@ -63,47 +68,31 @@ export const useCreditStore = create<CreditState>((set) => ({
     set({ isLoading: true, error: null })
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/user/${userId}/credits`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders()
-        }
+      const res = await fetch(`${BASE}/${userId}/credits`, {
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() }
       })
 
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(getMessage(data, "Failed to fetch user credits"))
+        const message = getMessage(data, "Failed to fetch credits")
+        set({ error: message, isLoading: false })
+        return { success: false, data: null, message, status: res.status }
       }
 
       const credits = resolveCredits(data)
       set((state) => ({
         userCredits: credits,
-        creditsByUserId: {
-          ...state.creditsByUserId,
-          [userId]: credits
-        },
+        creditsByUserId: { ...state.creditsByUserId, [userId]: credits },
         isLoading: false
       }))
 
-      return {
-        success: true,
-        data: credits,
-        message: getMessage(data, "User credits fetched successfully"),
-        status: res.status
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to fetch user credits"
-      console.error(err)
-      set({ error: message, isLoading: false })
+      return { success: true, data: credits, message: "Credits fetched", status: res.status }
 
-      return {
-        success: false,
-        data: null,
-        message,
-        status: 500
-      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to fetch credits"
+      set({ error: message, isLoading: false })
+      return { success: false, data: null, message, status: 500 }
     }
   },
 
@@ -111,48 +100,38 @@ export const useCreditStore = create<CreditState>((set) => ({
     set({ isLoading: true, error: null })
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/user/${userId}/credits`, {
+      const res = await fetch(`${BASE}/${userId}/credits`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders()
-        },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         body: JSON.stringify(payload)
       })
 
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(getMessage(data, "Failed to create user credits"))
+        const message = getMessage(data, "Failed to create credits")
+        snack(message, "error")
+        set({ error: message, isLoading: false })
+        return { success: false, data: null, message, status: res.status }
       }
 
       const credits = resolveCredits(data)
+      const message = "Credits created successfully"
+      snack(message, "success")
+
       set((state) => ({
         userCredits: credits,
-        creditsByUserId: {
-          ...state.creditsByUserId,
-          [userId]: credits
-        },
+        creditsByUserId: { ...state.creditsByUserId, [userId]: credits },
         isLoading: false
       }))
 
-      return {
-        success: true,
-        data: credits,
-        message: getMessage(data, "User credits created successfully"),
-        status: res.status
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to create user credits"
-      console.error(err)
-      set({ error: message, isLoading: false })
+      return { success: true, data: credits, message, status: res.status }
 
-      return {
-        success: false,
-        data: null,
-        message,
-        status: 500
-      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to create credits"
+      snack(message, "error")
+      set({ error: message, isLoading: false })
+      return { success: false, data: null, message, status: 500 }
     }
   },
 
@@ -160,48 +139,38 @@ export const useCreditStore = create<CreditState>((set) => ({
     set({ isLoading: true, error: null })
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/user/${userId}/credits`, {
+      const res = await fetch(`${BASE}/${userId}/credits`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders()
-        },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         body: JSON.stringify(payload)
       })
 
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(getMessage(data, "Failed to update user credits"))
+        const message = getMessage(data, "Failed to update credits")
+        snack(message, "error")
+        set({ error: message, isLoading: false })
+        return { success: false, data: null, message, status: res.status }
       }
 
       const credits = resolveCredits(data)
+      const message = "Credits updated successfully"
+      snack(message, "success")
+
       set((state) => ({
         userCredits: credits,
-        creditsByUserId: {
-          ...state.creditsByUserId,
-          [userId]: credits
-        },
+        creditsByUserId: { ...state.creditsByUserId, [userId]: credits },
         isLoading: false
       }))
 
-      return {
-        success: true,
-        data: credits,
-        message: getMessage(data, "User credits updated successfully"),
-        status: res.status
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to update user credits"
-      console.error(err)
-      set({ error: message, isLoading: false })
+      return { success: true, data: credits, message, status: res.status }
 
-      return {
-        success: false,
-        data: null,
-        message,
-        status: 500
-      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to update credits"
+      snack(message, "error")
+      set({ error: message, isLoading: false })
+      return { success: false, data: null, message, status: 500 }
     }
   },
 
@@ -209,49 +178,36 @@ export const useCreditStore = create<CreditState>((set) => ({
     set({ isLoading: true, error: null })
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/user/${userId}/credits`, {
+      const res = await fetch(`${BASE}/${userId}/credits`, {
         method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders()
-        }
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() }
       })
 
       const data = await res.json().catch(() => null)
 
       if (!res.ok) {
-        throw new Error(getMessage(data, "Failed to delete user credits"))
+        const message = getMessage(data, "Failed to delete credits")
+        snack(message, "error")
+        set({ error: message, isLoading: false })
+        return { success: false, data: null, message, status: res.status }
       }
 
-      const credits = data ? resolveCredits(data) : null
+      const message = getMessage(data, "Credits deleted successfully")
+      snack(message, "success")
+
       set((state) => {
         const nextCredits = { ...state.creditsByUserId }
         delete nextCredits[userId]
-
-        return {
-          userCredits: null,
-          creditsByUserId: nextCredits,
-          isLoading: false
-        }
+        return { userCredits: null, creditsByUserId: nextCredits, isLoading: false }
       })
 
-      return {
-        success: true,
-        data: credits,
-        message: getMessage(data, "User credits deleted successfully"),
-        status: res.status
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to delete user credits"
-      console.error(err)
-      set({ error: message, isLoading: false })
+      return { success: true, data: null, message, status: res.status }
 
-      return {
-        success: false,
-        data: null,
-        message,
-        status: 500
-      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to delete credits"
+      snack(message, "error")
+      set({ error: message, isLoading: false })
+      return { success: false, data: null, message, status: 500 }
     }
   },
 
@@ -259,47 +215,37 @@ export const useCreditStore = create<CreditState>((set) => ({
     set({ isLoading: true, error: null })
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/user/${userId}/credits/reset`, {
+      const res = await fetch(`${BASE}/${userId}/credits/reset`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders()
-        }
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() }
       })
 
       const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(getMessage(data, "Failed to reset user credits"))
+        const message = getMessage(data, "Failed to reset credits")
+        snack(message, "error")
+        set({ error: message, isLoading: false })
+        return { success: false, data: null, message, status: res.status }
       }
 
       const credits = resolveCredits(data)
+      const message = "Credits reset successfully"
+      snack(message, "success")
+
       set((state) => ({
         userCredits: credits,
-        creditsByUserId: {
-          ...state.creditsByUserId,
-          [userId]: credits
-        },
+        creditsByUserId: { ...state.creditsByUserId, [userId]: credits },
         isLoading: false
       }))
 
-      return {
-        success: true,
-        data: credits,
-        message: getMessage(data, "User credits reset successfully"),
-        status: res.status
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to reset user credits"
-      console.error(err)
-      set({ error: message, isLoading: false })
+      return { success: true, data: credits, message, status: res.status }
 
-      return {
-        success: false,
-        data: null,
-        message,
-        status: 500
-      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to reset credits"
+      snack(message, "error")
+      set({ error: message, isLoading: false })
+      return { success: false, data: null, message, status: 500 }
     }
   },
 

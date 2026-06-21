@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+@keyframes snackbar-shrink {
+  from { width: 100%; }
+  to   { width: 0%; }
+}
+
 * {
   margin: 0;
   padding: 0;

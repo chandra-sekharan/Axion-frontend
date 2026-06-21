@@ -11,13 +11,13 @@ export default function Homepage() {
       <div className='container min-h-[calc(100vh-38px)] mx-auto px-4 py-16 flex relative top-[50px] flex-col md:flex-row items-center justify-between gap-8'>
         <div className='relative z-50 flex flex-col flex-1 w-full max-w-4xl items-start px-6 py-7 md:-translate-y-4 md:pl-12 md:pr-8 lg:-translate-y-6 lg:pl-16 lg:pr-10'>
           <span className='mb-5 inline-flex w-fit rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs uppercase tracking-[0.35em] text-white/65 backdrop-blur-sm'>
-            AI Native Desktop
+            AI Native Web
           </span>
           <h1 className='font-primary text-[2rem] font-semibold leading-tight text-transparent md:text-[4rem] bg-gradient-to-r from-[#8b5cf6] via-[#a855f7] to-[#e9d5ff] bg-clip-text'>
-            Build desktop apps using AI
+            Build web apps using AI
           </h1>
           <p className='mt-6 max-w-xl font-secondary text-sm leading-7 text-[#ddd6fe] md:text-base'>
-            Shape ambitious desktop ideas into sleek, intelligent products with AI guiding every interaction,
+            Shape ambitious web ideas into sleek, intelligent products with AI guiding every interaction,
             workflow, and detail with speed.
           </p>
           <p className='mt-3 max-w-xl font-secondary text-sm leading-7 text-[#c4b5fd] md:text-base'>
@@ -42,7 +42,7 @@ export default function Homepage() {
               </div>
               <div className='text-left'>
                 <p className='font-secondary text-[10px] uppercase tracking-[0.2em] leading-none text-white/40'>App Builder</p>
-                <p className='font-secondary mt-1 text-xs leading-4 text-[#f3e8ff]'>Create Electron apps</p>
+                <p className='font-secondary mt-1 text-xs leading-4 text-[#f3e8ff]'>Create React apps</p>
               </div>
             </div>
           </div>
@@ -53,7 +53,7 @@ export default function Homepage() {
               </div>
               <div className='text-left'>
                 <p className='font-secondary text-[10px] uppercase tracking-[0.2em] leading-none text-white/40'>UI / UX</p>
-                <p className='font-secondary mt-1 text-xs leading-4 text-[#f5d0fe]'>Design desktop flows</p>
+                <p className='font-secondary mt-1 text-xs leading-4 text-[#f5d0fe]'>Design web flows</p>
               </div>
             </div>
           </div>
