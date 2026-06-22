@@ -2,10 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Chrome, Github, X, Loader } from 'lucide-react'
+import { X, Loader2 } from 'lucide-react'
 
-import { Button } from '@/src/components/ui/button'
-import { Input } from '@/src/components/ui/input'
 import { useUserStore } from '@/store/useUserStore'
 import { useSnackbarStore } from '@/store/useSnackbarStore'
 
@@ -23,7 +21,6 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
   const login = useUserStore((state) => state.login)
   const register = useUserStore((state) => state.register)
   const isLoading = useUserStore((state) => state.isLoading)
-
   const show = useSnackbarStore((state) => state.show)
 
   const [username, setUsername] = useState('')
@@ -34,140 +31,145 @@ export default function AuthModal({ mode, open, onClose, onModeChange }: AuthMod
 
   const isSignup = mode === 'signup'
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      const response: any = isSignup
+        ? await register(username, email, password)
+        : await login(email, password)
 
-        try {
-          const response:any = isSignup ? await register(username, email, password) : await login(email, password)
-
-          if (response.success) {
-            show(response.message || (isSignup ? 'Account created! Welcome to Axion.' : 'Signed in successfully. Welcome back!'), 'success')
-            setUsername('')
-            setEmail('')
-            setPassword('')
-            onClose()
-            router.push('/dashboard')
-          } else {
-            show(response.message || 'Something went wrong. Please try again.', 'error')
-          }
-
-        } catch (err) {
-          const errorMessage =
-            err instanceof Error
-              ? err.message
-              : 'Authentication failed. Please try again.'
-
-          show(errorMessage, 'error')
-          console.error('Auth error:', err)
-        }
+      if (response.success) {
+        show(response.message || (isSignup ? 'Account created! Welcome to Axion.' : 'Welcome back!'), 'success')
+        setUsername('')
+        setEmail('')
+        setPassword('')
+        onClose()
+        router.push('/dashboard')
+      } else {
+        show(response.message || 'Something went wrong. Please try again.', 'error')
       }
+    } catch (err) {
+      show(err instanceof Error ? err.message : 'Authentication failed. Please try again.', 'error')
+    }
+  }
+
+  const switchMode = () => {
+    onModeChange(isSignup ? 'signin' : 'signup')
+    setUsername('')
+    setEmail('')
+    setPassword('')
+  }
 
   return (
     <div
-      className='fixed inset-0 z-[120] flex items-center justify-center bg-black/72 px-4 backdrop-blur-md'
+      className='fixed inset-0 z-[120] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm'
       onClick={onClose}
     >
       <div
-        className='relative w-full max-w-[380px] overflow-hidden rounded-[24px] border border-white/10 bg-[#1e1e21] p-5 shadow-[0_30px_90px_rgba(0,0,0,0.5)]'
-        onClick={(event) => event.stopPropagation()}
+        className='relative w-full max-w-[400px] overflow-hidden rounded-2xl bg-[#111113] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_32px_80px_rgba(0,0,0,0.7)]'
+        onClick={(e) => e.stopPropagation()}
       >
+        {/* top gradient line */}
+        <div className='absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent' />
+
         <button
           type='button'
           onClick={onClose}
-          className='absolute right-4 top-4 z-20 flex h-8 w-8 cursor-pointer items-center justify-center bg-transparent text-white/55 transition hover:text-white'
+          className='absolute right-4 top-4 z-10 flex h-7 w-7 items-center justify-center rounded-full text-white/30 transition hover:bg-white/8 hover:text-white/70'
         >
-          <X className='h-4 w-4' />
+          <X className='h-3.5 w-3.5' />
         </button>
 
-        <div className='relative z-10'>
+        <div className='px-8 pb-8 pt-9'>
+          {/* logo */}
           <div className='flex justify-center'>
-            <img src='/logo.png' alt='Axion AI Logo' className='h-12 w-12 rounded-xl object-contain' />
+            <div className='flex h-12 w-12 items-center justify-center rounded-[14px] bg-white/6 shadow-[0_0_0_1px_rgba(255,255,255,0.1)]'>
+              <img src='/logo.png' alt='Axion' className='h-7 w-7 object-contain' />
+            </div>
           </div>
-          <h2 className='mt-4 text-center font-primary text-[1.7rem] text-white'>
-            {isSignup ? 'Create your workspace' : 'Welcome back'}
-          </h2>
 
-          <form onSubmit={handleSubmit} className='mt-5'>
-            <div className='space-y-2.5'>
-              {isSignup ? (
-                <Input
+          {/* heading */}
+          <div className='mt-5 text-center'>
+            <h2 className='font-primary text-[1.55rem] leading-tight text-white'>
+              {isSignup ? 'Create your account' : 'Welcome back'}
+            </h2>
+            <p className='mt-1.5 font-secondary text-[13px] text-white/40'>
+              {isSignup ? 'Start building with Axion AI' : 'Sign in to continue to Axion'}
+            </p>
+          </div>
+
+          {/* form */}
+          <form onSubmit={handleSubmit} className='mt-7 space-y-3'>
+            {isSignup && (
+              <div className='space-y-1'>
+                <label className='font-secondary text-[11px] font-medium uppercase tracking-[0.12em] text-white/35'>
+                  Username
+                </label>
+                <input
                   type='text'
-                  placeholder='Username'
+                  placeholder='your_username'
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   disabled={isLoading}
-                  className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
+                  className='h-10 w-full rounded-[10px] border border-white/8 bg-white/5 px-3.5 font-secondary text-sm text-white outline-none placeholder:text-white/22 transition focus:border-white/20 focus:bg-white/7 disabled:opacity-50'
                 />
-              ) : null}
-              <Input
+              </div>
+            )}
+
+            <div className='space-y-1'>
+              <label className='font-secondary text-[11px] font-medium uppercase tracking-[0.12em] text-white/35'>
+                Email
+              </label>
+              <input
                 type='email'
                 required
-                placeholder='Email'
+                placeholder='you@example.com'
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isLoading}
-                className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
-              />
-              <Input
-                type='password'
-                required
-                placeholder='Password'
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
-                className='h-10 rounded-[6px] border-white/8 bg-[#fefeff1a] px-3 text-sm text-white focus-visible:ring-[#6d6d73] focus-visible:ring-offset-0 disabled:opacity-50'
+                className='h-10 w-full rounded-[10px] border border-white/8 bg-white/5 px-3.5 font-secondary text-sm text-white outline-none placeholder:text-white/22 transition focus:border-white/20 focus:bg-white/7 disabled:opacity-50'
               />
             </div>
 
-            <Button
+            <div className='space-y-1'>
+              <label className='font-secondary text-[11px] font-medium uppercase tracking-[0.12em] text-white/35'>
+                Password
+              </label>
+              <input
+                type='password'
+                required
+                placeholder='••••••••'
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
+                className='h-10 w-full rounded-[10px] border border-white/8 bg-white/5 px-3.5 font-secondary text-sm text-white outline-none placeholder:text-white/22 transition focus:border-white/20 focus:bg-white/7 disabled:opacity-50'
+              />
+            </div>
+
+            <button
               type='submit'
               disabled={isLoading}
-              className='mt-4 h-9 w-full rounded-[6px] border border-white/6 bg-white text-sm text-black font-secondary hover:bg-white/92 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2'
+              className='mt-1 flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-white font-secondary text-sm font-medium text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-55'
             >
-              {isLoading && <Loader className='h-4 w-4 animate-spin' />}
-              {isSignup ? 'Get Started' : 'Sign In'}
-            </Button>
+              {isLoading ? (
+                <>
+                  <Loader2 className='h-4 w-4 animate-spin' />
+                  {isSignup ? 'Creating account...' : 'Signing in...'}
+                </>
+              ) : (
+                isSignup ? 'Create account' : 'Sign in'
+              )}
+            </button>
           </form>
 
-          <div className='my-4 flex items-center gap-3'>
-            <div className='h-px flex-1 bg-white/8' />
-            <span className='font-secondary text-xs uppercase tracking-[0.24em] text-white/30'>or</span>
-            <div className='h-px flex-1 bg-white/8' />
-          </div>
-
-          <div className='space-y-3'>
-            <Button
-              type='button'
-              disabled={isLoading}
-              variant='outline'
-              className='h-9 w-full rounded-[6px] border-white/8 bg-[#fefeff1a] text-sm font-secondary text-white hover:bg-[#ffffff24] disabled:opacity-50'
-            >
-              <Chrome className='h-4 w-4' />
-              {isSignup ? 'Sign up with Google' : 'Continue with Google'}
-            </Button>
-            <Button
-              type='button'
-              disabled={isLoading}
-              variant='outline'
-              className='h-9 w-full rounded-[6px] border-white/8 bg-[#fefeff1a] text-sm font-secondary text-white hover:bg-[#ffffff24] disabled:opacity-50'
-            >
-              <Github className='h-4 w-4' />
-              {isSignup ? 'Sign up with GitHub' : 'Continue with GitHub'}
-            </Button>
-          </div>
-
-          <p className='mt-4 text-center font-secondary text-[13px] text-white/50'>
+          {/* switch mode */}
+          <p className='mt-6 text-center font-secondary text-[13px] text-white/35'>
             {isSignup ? 'Already have an account?' : "Don't have an account?"}{' '}
             <button
               type='button'
-              onClick={() => {
-                onModeChange(isSignup ? 'signin' : 'signup')
-                setUsername('')
-                setEmail('')
-                setPassword('')
-              }}
-              className='text-white transition hover:opacity-75'
+              onClick={switchMode}
+              className='text-white/70 underline underline-offset-2 transition hover:text-white'
             >
               {isSignup ? 'Sign in' : 'Create one'}
             </button>
