@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
   ArrowUpDown,
@@ -17,6 +18,7 @@ import {
 
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar'
 import { useProjectStore } from '@/store/useProjectStore'
+import { useUserStore } from '@/store/useUserStore'
 
 type StoreProject = {
   id: string
@@ -61,12 +63,18 @@ function getCoverImage(projectId: string): string {
 }
 
 export default function ProjectsPage() {
+  const router = useRouter()
+  const token = useUserStore((state) => state.token)
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<'recent' | 'name'>('recent')
   const [currentPage, setCurrentPage] = useState(1)
   const [userId, setUserId] = useState<string | null>(null)
 
   const { projects, isLoading, error, fetchProjects, setCurrentProject, deleteProject } = useProjectStore()
+
+  useEffect(() => {
+    if (!token) router.replace('/')
+  }, [token, router])
 
   useEffect(() => {
     setUserId(getPersistedUserId())

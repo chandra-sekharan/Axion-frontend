@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
   Coins,
@@ -19,6 +20,7 @@ import DashboardSidebar from '@/components/dashboard/DashboardSidebar'
 import { ManagedUser, useUserManagementStore } from '@/store/useUserManagementStore'
 import { useCreditStore, UserCredits } from '@/store/useCreditStore'
 import { useModelStore } from '@/store/useModelStore'
+import { useUserStore } from '@/store/useUserStore'
 
 type CreditDraft = {
   balanceCredits: string
@@ -63,6 +65,14 @@ function toNumber(value: string) {
 }
 
 export default function UserManagementPage() {
+  const router = useRouter()
+  const user = useUserStore((state) => state.user)
+  const token = useUserStore((state) => state.token)
+
+  useEffect(() => {
+    if (!token || !user?.admin) router.replace('/')
+  }, [token, user?.admin, router])
+
   const [tab, setTab] = useState<'users' | 'models'>('users')
   const [searchText, setSearchText] = useState('')
   const [creditDrafts, setCreditDrafts] = useState<Record<string, CreditDraft>>({})

@@ -57,6 +57,7 @@ const getMessage = (data: any, fallback: string) =>
 const resolveCredits = (data: any) => normalizeCredits(data?.credits ?? data?.userCredits ?? data)
 
 const BASE = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/admin/user`
+const USER_BASE = `${process.env.NEXT_PUBLIC_API_URL}/api/v1`
 
 export const useCreditStore = create<CreditState>((set) => ({
   userCredits: null,
@@ -68,7 +69,7 @@ export const useCreditStore = create<CreditState>((set) => ({
     set({ isLoading: true, error: null })
 
     try {
-      const res = await fetch(`${BASE}/${userId}/credits`, {
+      const res = await fetch(`${USER_BASE}/credits/${userId}`, {
         headers: { "Content-Type": "application/json", ...getAuthHeaders() }
       })
 

@@ -48,6 +48,11 @@ export default function DashboardSidebar() {
     void fetchProjects(user.id)
   }, [fetchProjects, projects.length, user?.id])
 
+  useEffect(() => {
+    if (!user?.id || creditsByUserId[user.id]) return
+    void getUserCredits(user.id)
+  }, [user?.id])
+
   const handleOpenProfile = () => {
     setIsProfileOpen(true)
 

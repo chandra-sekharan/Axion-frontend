@@ -1,13 +1,20 @@
 'use client'
 
+import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import DashboardSidebar from '@/src/components/dashboard/DashboardSidebar'
 import PromptComposer from '@/src/components/dashboard/PromptComposer'
 import { useProjectStore } from '@/store/useProjectStore'
+import { useUserStore } from '@/store/useUserStore'
 
 export default function DashboardSection() {
   const router = useRouter()
   const { createProject, isLoading } = useProjectStore()
+  const token = useUserStore((state) => state.token)
+
+  useEffect(() => {
+    if (!token) router.replace('/')
+  }, [token, router])
 
   const handleSubmit = async (prompt: string , model: string) => {
     const projectId = await createProject({
