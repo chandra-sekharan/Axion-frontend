@@ -76,6 +76,18 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
      generateApplication: async ({ projectId, projectName, messages }) => {
         try {
           set({ isLoading: true })
+
+          const userContent = messages.find((m) => m.role === "user")?.content ?? "";
+          set((state) => ({
+            generatedProject: {
+              ...state.generatedProject!,
+              messageObjects: [
+                ...state.generatedProject!.messageObjects,
+                { id: `user-${Date.now()}`, type: "chat", kind: "text", role: "user", text: String(userContent) },
+              ],
+            },
+          }));
+
           const token = useUserStore.getState().token
           const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/generate`, {
             method: "POST",
@@ -97,7 +109,8 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
             for (let i = 0; i < parts.length - 1; i++) {
               const chunk = JSON.parse(parts[i])
               const formattedMessage = handleChunk(chunk);
-              if (formattedMessage) {
+              const isUserEcho = formattedMessage && !Array.isArray(formattedMessage) && (formattedMessage as any).role === "user";
+              if (formattedMessage && !isUserEcho) {
 
                 set((state) => {
                   const messages = [...state.generatedProject!.messageObjects];
@@ -150,6 +163,17 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
         try {
           set({ isLoading: true, error: null });
 
+          const userContent = messages.find((m) => m.role === "user")?.content ?? "";
+          set((state) => ({
+            generatedProject: {
+              ...state.generatedProject!,
+              messageObjects: [
+                ...state.generatedProject!.messageObjects,
+                { id: `user-${Date.now()}`, type: "chat", kind: "text", role: "user", text: String(userContent) },
+              ],
+            },
+          }));
+
           const token = useUserStore.getState().token;
 
           const res = await fetch(
@@ -190,28 +214,28 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
 
               const formattedMessage = handleChunk(chunk);
 
-              if (formattedMessage) {
+              const isUserEcho = formattedMessage && !Array.isArray(formattedMessage) && (formattedMessage as any).role === "user";
+
+              if (formattedMessage && !isUserEcho) {
 
                 set((state) => {
                   const messages = [...state.generatedProject!.messageObjects];
                   const nextMessages = asMessageArray(formattedMessage);
 
-                  nextMessages.forEach((message, offset) => {
-                    const messageKey = `${chunk.messageId ?? "message"}:${offset}`;
-                    const index = messages.findIndex(
-                      (msg: any) => msg.id === messageKey
-                    );
-                    const newMessage = {
-                      id: messageKey,
-                      ...message,
-                    };
-
-                    if (index !== -1) {
-                      messages[index] = newMessage;
-                    } else {
-                      messages.push(newMessage);
-                    }
-                  });
+                  if (chunk.messageId) {
+                    nextMessages.forEach((message, offset) => {
+                      const messageKey = `${chunk.messageId}:${offset}`;
+                      const index = messages.findIndex((msg: any) => msg.id === messageKey);
+                      const newMessage = { id: messageKey, ...message };
+                      if (index !== -1) {
+                        messages[index] = newMessage;
+                      } else {
+                        messages.push(newMessage);
+                      }
+                    });
+                  } else {
+                    messages.push(...nextMessages);
+                  }
 
                   return {
                     generatedProject: {

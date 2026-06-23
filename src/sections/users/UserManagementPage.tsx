@@ -30,6 +30,7 @@ type CreditDraft = {
 
 type ModelDraft = {
   modelName: string
+  modelIdentifier: string
   modelProvider: string
   modelTier: string
   credit_multiplier: string
@@ -39,6 +40,7 @@ type ModelDraft = {
 const emptyModelDraft: ModelDraft = {
   modelName: '',
   modelProvider: '',
+  modelIdentifier: '',
   modelTier: 'free',
   credit_multiplier: '1',
   minPlanLevel: '1'
@@ -155,6 +157,7 @@ export default function UserManagementPage() {
     setModelCreating(true)
     await createModel({
       modelName: modelDraft.modelName,
+      modelIdentifier: modelDraft.modelIdentifier,
       modelProvider: modelDraft.modelProvider,
       modelTier: modelDraft.modelTier,
       credit_multiplier: toNumber(modelDraft.credit_multiplier),
@@ -407,6 +410,7 @@ export default function UserManagementPage() {
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                       {[
                         { label: 'Model Name', key: 'modelName', placeholder: 'e.g. gpt-4o' },
+                        { label: 'Model Identifier', key: 'modelIdentifier', placeholder: 'e.g. gpt-4o' },
                         { label: 'Provider', key: 'modelProvider', placeholder: 'e.g. OpenAI' }
                       ].map(({ label, key, placeholder }) => (
                         <div key={key}>
@@ -477,6 +481,9 @@ export default function UserManagementPage() {
                       <tr key={model.id} className="font-secondary text-sm">
                         <td className="rounded-l-lg border-y border-l border-[#29292C] bg-[#18181B] px-3 py-3 font-medium text-white">
                           {model.modelName}
+                        </td>
+                        <td className="border-y border-[#29292C] bg-[#18181B] px-3 py-3 text-[#8f8f9b]">
+                          {model.modelIdentifier}
                         </td>
                         <td className="border-y border-[#29292C] bg-[#18181B] px-3 py-3 text-[#8f8f9b]">
                           {model.modelProvider}

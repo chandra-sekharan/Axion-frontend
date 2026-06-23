@@ -5,6 +5,7 @@ import { useSnackbarStore } from "./useSnackbarStore"
 export type LLMModel = {
   id?: string
   modelName: string
+  modelIdentifier: string
   modelProvider: string
   modelTier: string
   credit_multiplier: number
