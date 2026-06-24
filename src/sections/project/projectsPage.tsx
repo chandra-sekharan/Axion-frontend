@@ -64,7 +64,6 @@ function getCoverImage(projectId: string): string {
 
 export default function ProjectsPage() {
   const router = useRouter()
-  const token = useUserStore((state) => state.token)
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<'recent' | 'name'>('recent')
   const [currentPage, setCurrentPage] = useState(1)
@@ -72,9 +71,16 @@ export default function ProjectsPage() {
 
   const { projects, isLoading, error, fetchProjects, setCurrentProject, deleteProject } = useProjectStore()
 
+  const token = useUserStore((state) => state.token);
+  const hydrated = useUserStore.persist.hasHydrated();
+
   useEffect(() => {
-    if (!token) router.replace('/')
-  }, [token, router])
+    if (!hydrated) return;
+
+    if (!token) {
+      router.replace('/');
+    }
+  }, [hydrated, token, router]);
 
   useEffect(() => {
     setUserId(getPersistedUserId())

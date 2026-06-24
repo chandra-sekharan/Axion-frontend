@@ -10,11 +10,16 @@ import { useUserStore } from '@/store/useUserStore'
 export default function DashboardSection() {
   const router = useRouter()
   const { createProject, isLoading } = useProjectStore()
-  const token = useUserStore((state) => state.token)
+  const token = useUserStore((state) => state.token);
+  const hydrated = useUserStore.persist.hasHydrated();
 
   useEffect(() => {
-    if (!token) router.replace('/')
-  }, [token, router])
+    if (!hydrated) return;
+
+    if (!token) {
+      router.replace('/');
+    }
+  }, [hydrated, token, router]);
 
   const handleSubmit = async (prompt: string , model: string) => {
     const projectId = await createProject({
