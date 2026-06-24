@@ -469,6 +469,7 @@ export default function UserManagementPage() {
                   <thead>
                     <tr className="font-secondary text-xs text-[#8f8f9b]">
                       <th className="px-3 py-2 text-left font-medium">Model Name</th>
+                      <th className="px-3 py-2 text-left font-medium">Model Identifier</th>
                       <th className="px-3 py-2 text-left font-medium">Provider</th>
                       <th className="px-3 py-2 text-left font-medium">Tier</th>
                       <th className="px-3 py-2 text-left font-medium">Multiplier</th>
