@@ -43,7 +43,8 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
         try {
           set({ isLoading: true, error: null })
           const token = useUserStore.getState().token
-          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/${projectId}`, {
+          const userId = useUserStore.getState().user?.id
+          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/project/${projectId}/${userId}`, {
             headers: {
               Authorization: `Bearer ${token}`
             }
