@@ -11,7 +11,7 @@ export default function DashboardSection() {
   const router = useRouter()
   const { createProject, isLoading } = useProjectStore()
   const token = useUserStore((state) => state.token);
-  const hydrated = useUserStore.persist.hasHydrated();
+  const hydrated = useUserStore?.persist?.hasHydrated();
 
   useEffect(() => {
     if (!hydrated) return;

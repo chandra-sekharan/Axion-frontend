@@ -72,7 +72,7 @@ export default function ProjectsPage() {
   const { projects, isLoading, error, fetchProjects, setCurrentProject, deleteProject } = useProjectStore()
 
   const token = useUserStore((state) => state.token);
-  const hydrated = useUserStore.persist.hasHydrated();
+  const hydrated = useUserStore?.persist?.hasHydrated();
 
   useEffect(() => {
     if (!hydrated) return;
