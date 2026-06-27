@@ -6,6 +6,8 @@ type User = {
   username: string
   email: string
   admin?: boolean
+  userPlan?: string
+  enabled?: boolean
 }
 
 type UserState = {

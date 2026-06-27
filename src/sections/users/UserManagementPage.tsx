@@ -70,10 +70,23 @@ export default function UserManagementPage() {
   const router = useRouter()
   const user = useUserStore((state) => state.user)
   const token = useUserStore((state) => state.token)
+  const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
+    if (useUserStore.persist.hasHydrated()) {
+      setHydrated(true)
+      return
+    }
+    const unsubscribe = useUserStore.persist.onFinishHydration(() => {
+      setHydrated(true)
+    })
+    return unsubscribe
+  }, [])
+
+  useEffect(() => {
+    if (!hydrated) return
     if (!token || !user?.admin) router.replace('/')
-  }, [token, user?.admin, router])
+  }, [hydrated, token, user?.admin, router])
 
   const [tab, setTab] = useState<'users' | 'models'>('users')
   const [searchText, setSearchText] = useState('')

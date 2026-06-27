@@ -71,16 +71,26 @@ export default function ProjectsPage() {
 
   const { projects, isLoading, error, fetchProjects, setCurrentProject, deleteProject } = useProjectStore()
 
-  const token = useUserStore((state) => state.token);
-  const hydrated = useUserStore?.persist?.hasHydrated();
+  const token = useUserStore((state) => state.token)
+  const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
-    if (!hydrated) return;
-
-    if (!token) {
-      router.replace('/');
+    if (useUserStore.persist.hasHydrated()) {
+      setHydrated(true)
+      return
     }
-  }, [hydrated, token, router]);
+    const unsubscribe = useUserStore.persist.onFinishHydration(() => {
+      setHydrated(true)
+    })
+    return unsubscribe
+  }, [])
+
+  useEffect(() => {
+    if (!hydrated) return
+    if (!token) {
+      router.replace('/')
+    }
+  }, [hydrated, token, router])
 
   useEffect(() => {
     setUserId(getPersistedUserId())

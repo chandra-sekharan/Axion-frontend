@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronDown, FolderKanban, LayoutGrid, PanelsTopLeft, Search, Settings, User, Users, X } from 'lucide-react'
+import { ChevronDown, FolderKanban, LayoutGrid, LogOut, PanelsTopLeft, Search, User, Users, X } from 'lucide-react'
 import { useProjectStore } from '@/store/useProjectStore'
 import { useUserStore } from '@/store/useUserStore'
 import { useUserManagementStore } from '@/store/useUserManagementStore'
@@ -13,7 +13,6 @@ const baseMenuItems = [
   { label: 'Dashboard', icon: LayoutGrid, href: '/dashboard' },
   { label: 'Projects', icon: FolderKanban, href: '/projects' },
   { label: 'Templates', icon: PanelsTopLeft, href: '/templates' },
-  { label: 'Settings', icon: Settings, href: '/settings' },
 ]
 
 const adminMenuItems = [
@@ -21,24 +20,28 @@ const adminMenuItems = [
 ]
 
 export default function DashboardSidebar() {
-  const pathname = usePathname()
-  const [isProfileOpen, setIsProfileOpen] = useState(false)
   const user = useUserStore((state) => state.user)
-  const { projects, fetchProjects, setCurrentProject } = useProjectStore()
-  const { selectedUser, getUser, isLoading: userLoading } = useUserManagementStore()
+  const logout = useUserStore((state) => state.logout)
+  const userInitial = (user?.username || user?.email || 'A').charAt(0).toUpperCase()
+  const userEmail = user?.email || 'account@axion.ai'
+  const userName = user?.username || 'Axion User'
+  const userPlan = user && user.userPlan
+  const pathname = usePathname()
+  const router = useRouter()
+  const [isProfileOpen, setIsProfileOpen] = useState(false)
   const { creditsByUserId, getUserCredits, isLoading: creditsLoading } = useCreditStore()
+  const { projects, fetchProjects, setCurrentProject } = useProjectStore()
+  const { getUser, isLoading: userLoading } = useUserManagementStore()
   const recentProjects = projects.slice(0, 3)
-  const profileUser = selectedUser?.id === user?.id ? selectedUser : user
   const userCredits = user?.id ? creditsByUserId[user.id] : null
-  const userInitial = (profileUser?.username || profileUser?.email || 'A').charAt(0).toUpperCase()
-  const userEmail = profileUser?.email || 'account@axion.ai'
-  const userName = profileUser?.username || 'Axion User'
-  const userPlan = profileUser && 'userPlan' in profileUser ? profileUser.userPlan || 'free' : 'free'
-  const userEnabled = profileUser && 'enabled' in profileUser ? profileUser.enabled !== false : true
+  const userEnabled = user && 'enabled' in user ? user.enabled !== false : true
   const balanceCredits = userCredits?.balanceCredits ?? userCredits?.remainingCredits ?? 0
   const totalToppedUpCredits = userCredits?.totalToppedUpCredits ?? userCredits?.credits ?? 0
   const totalSpentCredits = userCredits?.totalSpentCredits ?? userCredits?.usedCredits ?? 0
   const remainingCredits = Math.max(balanceCredits - totalSpentCredits, 0)
+  
+
+
 
   useEffect(() => {
     if (!user?.id || projects.length > 0) {
@@ -62,6 +65,11 @@ export default function DashboardSidebar() {
 
     void getUser(user.id)
     void getUserCredits(user.id)
+  }
+
+  const handleLogout = () => {
+    logout()
+    router.replace('/')
   }
 
   return (
@@ -207,6 +215,15 @@ export default function DashboardSidebar() {
               {userLoading || creditsLoading ? (
                 <p className='font-secondary text-xs text-[#8f8f9b]'>Loading latest details...</p>
               ) : null}
+
+              <button
+                type='button'
+                onClick={handleLogout}
+                className='flex w-full items-center justify-center gap-2 rounded-[10px] border border-[#3f1f1f] bg-[#1e1010] px-4 py-2.5 font-secondary text-sm text-[#f87171] transition hover:bg-[#2a1212] hover:text-red-400'
+              >
+                <LogOut size={15} />
+                Sign out
+              </button>
             </div>
           </div>
         </div>
