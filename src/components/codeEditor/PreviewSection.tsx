@@ -88,11 +88,18 @@ const PreviewSection: React.FC<PreviewSectionProps> = ({ item, projectName }) =>
           </div>
         ) : (
           <div className="flex h-full items-center justify-center rounded-[14px] border border-dashed border-[#2d2f35] bg-[#16171b]">
-            <div className="text-center">
-              <p className="text-sm font-medium text-white/80">Preview is not ready</p>
-              <p className="mt-1 text-xs text-white/40">
-                Wait for the preview URL, then open this tab again.
-              </p>
+            <div className="flex flex-col items-center gap-4 text-center">
+              <img
+                src="/logo.png"
+                alt="Axion"
+                className="h-12 w-12 object-contain opacity-30"
+              />
+              <div>
+                <p className="text-sm font-medium text-white/60">Preview not ready</p>
+                <p className="mt-1 text-xs text-white/30">
+                  The preview will appear here once generation completes.
+                </p>
+              </div>
             </div>
           </div>
         )}

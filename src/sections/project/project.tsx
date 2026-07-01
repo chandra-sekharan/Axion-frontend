@@ -38,7 +38,7 @@ const initializedProjects = new Set<string>();
 type PreviewGeneratedItem = Extract<GeneratedItem, { type: "iframe"; kind: "preview-ready" }>;
 
 const Project: React.FC<ProjectViewProps> = ({ projectId }) => {
-  const [workspaceView, setWorkspaceView] = useState<WorkspaceView>("code");
+  const [workspaceView, setWorkspaceView] = useState<WorkspaceView>("preview");
   const { fetchProjectById } = useProjectStore();
 
   const {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronDown, FolderKanban, LayoutGrid, LogOut, PanelsTopLeft, Search, User, Users, X } from 'lucide-react'
+import { ChevronDown, FolderKanban, LayoutGrid, LogOut, PanelsTopLeft, Search, Sparkles, User, Users, X } from 'lucide-react'
 import { useProjectStore } from '@/store/useProjectStore'
 import { useUserStore } from '@/store/useUserStore'
 import { useUserManagementStore } from '@/store/useUserManagementStore'
@@ -29,6 +29,7 @@ export default function DashboardSidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const [isProfileOpen, setIsProfileOpen] = useState(false)
+  const [isTemplatesOpen, setIsTemplatesOpen] = useState(false)
   const { creditsByUserId, getUserCredits, isLoading: creditsLoading } = useCreditStore()
   const { projects, fetchProjects, setCurrentProject } = useProjectStore()
   const { getUser, isLoading: userLoading } = useUserManagementStore()
@@ -98,6 +99,26 @@ export default function DashboardSidebar() {
             {[...baseMenuItems, ...(user?.admin ? adminMenuItems : [])].map((item) => {
               const Icon = item.icon
               const isActive = pathname === item.href
+              const isTemplates = item.label === 'Templates'
+
+              if (isTemplates) {
+                return (
+                  <button
+                    key={item.label}
+                    type='button'
+                    onClick={() => setIsTemplatesOpen(true)}
+                    className='flex w-full items-center gap-3 rounded-[8px] p-[8px] text-left transition text-[#a3a3ac] hover:bg-white/[0.03] hover:text-white'
+                  >
+                    <span className='flex h-5 w-5 shrink-0 items-center justify-center'>
+                      <Icon className='h-[18px] w-[18px]' strokeWidth={2} />
+                    </span>
+                    <span className='font-secondary text-[13px]'>{item.label}</span>
+                    <span className='ml-auto rounded-full bg-[#1e1a2e] px-2 py-0.5 font-secondary text-[10px] text-[#9b7fe8]'>
+                      Soon
+                    </span>
+                  </button>
+                )
+              }
 
               return (
                 <Link
@@ -164,6 +185,37 @@ export default function DashboardSidebar() {
           </div>
         </button>
       </aside>
+
+      {isTemplatesOpen ? (
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4'>
+          <div className='relative w-full max-w-sm rounded-[12px] border border-[#29292C] bg-[#131316] p-6 shadow-2xl text-center'>
+            <button
+              type='button'
+              onClick={() => setIsTemplatesOpen(false)}
+              className='absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-[8px] text-[#a3a3ac] transition hover:bg-white/[0.05] hover:text-white'
+              title='Close'
+            >
+              <X size={17} />
+            </button>
+            <div className='mb-4 flex items-center justify-center'>
+              <div className='flex h-12 w-12 items-center justify-center rounded-[12px] bg-[#1e1a2e]'>
+                <Sparkles className='h-6 w-6 text-[#9b7fe8]' strokeWidth={1.5} />
+              </div>
+            </div>
+            <h2 className='font-primary text-lg font-semibold text-white'>Not Available</h2>
+            <p className='mt-2 font-secondary text-sm text-[#8f8f9b]'>
+              Templates are not available at the moment. We're working on it and will be live soon.
+            </p>
+            <button
+              type='button'
+              onClick={() => setIsTemplatesOpen(false)}
+              className='mt-6 w-full rounded-[10px] bg-[#1e1a2e] px-4 py-2.5 font-secondary text-sm text-[#9b7fe8] transition hover:bg-[#29233d]'
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {isProfileOpen ? (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4'>
