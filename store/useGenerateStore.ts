@@ -30,6 +30,7 @@ type generatedProjectState = {
   getGeneratedProject: (projectId: string) => Promise<generatedProjectState['generatedProject']>
   generateApplication: ({ projectId , projectName ,  messages }: { projectId: string; projectName: string; messages: { role: string; content: any }[]}) => Promise<void>
   updateGeneratedProject: ({ projectId, projectName, messages }: { projectId: string; projectName: string; messages: { role: string; content: any }[] }) => Promise<void>
+  updateFileInMessages: (filePath: string, code: string) => void
 }            
 
 
@@ -262,6 +263,24 @@ export const useGenerateStore = create<generatedProjectState>((set) =>({
             isLoading: false,
           });
         }
-      }
+      },
+
+      updateFileInMessages: (filePath, code) => {
+        set((state) => {
+          if (!state.generatedProject) return state;
+          const messages: any[] = state.generatedProject.messageObjects;
+          // Find the last message for this file (fileMap uses last-wins)
+          let lastIndex = -1;
+          messages.forEach((msg, i) => {
+            if (msg.type === "file" && msg.file === filePath) lastIndex = i;
+          });
+          if (lastIndex === -1) return state;
+          const updated = [...messages];
+          updated[lastIndex] = { ...updated[lastIndex], code };
+          return {
+            generatedProject: { ...state.generatedProject, messageObjects: updated },
+          };
+        });
+      },
 }))
 

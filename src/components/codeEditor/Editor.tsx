@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileCode2, Search, X } from "lucide-react";
 import FileTree from "./components/FileTree";
 import CodeEditor from "./CodeEditor";
 import { useProjectStore } from "@/store/useProjectStore";
+import { useGenerateStore } from "@/store/useGenerateStore";
 
 type EditorItem =
   | {
@@ -41,8 +42,11 @@ const Editor: React.FC<EditorProps> = ({ items, projectId, onFileChange }) => {
   const [openFiles, setOpenFiles] = useState<string[]>([]);
   const [explorerMode, setExplorerMode] = useState<ExplorerMode>("files");
   const [searchQuery, setSearchQuery] = useState("");
+  // Tracks user's manual edits per file so they survive file tab switches
+  const [localEdits, setLocalEdits] = useState<Record<string, string>>({});
   const { saveProject } = useProjectStore();
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // One debounce timer per file so switching files never cancels another file's pending save
+  const saveTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const fileMap = useMemo<Record<string, string>>(() => {
     return items.reduce<Record<string, string>>((accumulator, item) => {
@@ -163,36 +167,59 @@ const Editor: React.FC<EditorProps> = ({ items, projectId, onFileChange }) => {
 
       return nextOpenFiles;
     });
+    // Discard the local edit for this file when the tab is closed
+    setLocalEdits((prev) => {
+      if (!prev[filePath]) return prev;
+      const next = { ...prev };
+      delete next[filePath];
+      return next;
+    });
   };
 
-  const selectedCode = selectedFile ? fileMap[selectedFile] ?? "" : "";
+  // Prefer the user's in-progress edits over what the AI last wrote to fileMap
+  const selectedCode = selectedFile
+    ? (localEdits[selectedFile] ?? fileMap[selectedFile] ?? "")
+    : "";
 
-  const handleContentChange = (newContent: string) => {
-    if (!selectedFile) {
-      return;
-    }
+  const handleContentChange = useCallback((newContent: string) => {
+    if (!selectedFile) return;
 
     onFileChange?.(selectedFile, newContent);
 
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-    }
+    // Persist the user's edit so switching tabs doesn't reset to the AI version
+    setLocalEdits((prev) => ({ ...prev, [selectedFile]: newContent }));
 
     if (!projectId) return;
 
-    saveTimerRef.current = setTimeout(() => {
-      void saveProject(projectId, {
-        filePath: selectedFile,
-        code: newContent,
+    // Use a per-file timer so switching files never cancels another file's pending save
+    const existing = saveTimersRef.current.get(selectedFile);
+    if (existing) clearTimeout(existing);
+
+    const filePath = selectedFile; // capture for async closure
+    const code = newContent;
+
+    const timer = setTimeout(() => {
+      saveTimersRef.current.delete(filePath);
+      saveProject(projectId, { filePath, code }).then(() => {
+        // Sync the store so fileMap reflects the saved code.
+        // After this, localEdits for this file is no longer needed.
+        useGenerateStore.getState().updateFileInMessages(filePath, code);
+        setLocalEdits((prev) => {
+          // Only clear if the user hasn't typed even more since this save fired
+          if (prev[filePath] !== code) return prev;
+          const next = { ...prev };
+          delete next[filePath];
+          return next;
+        });
       });
     }, 1500);
-  };
+
+    saveTimersRef.current.set(selectedFile, timer);
+  }, [selectedFile, projectId, saveProject, onFileChange]);
 
   useEffect(() => {
     return () => {
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-      }
+      saveTimersRef.current.forEach(clearTimeout);
     };
   }, []);
 

@@ -107,16 +107,21 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  // Keep onChange in a ref so the listener always calls the latest version
+  // without needing onChange in the effect dependency array
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
+  // Recreate the editor only when the file or readOnly mode changes.
+  // content and onChange are intentionally excluded: content is used as the
+  // initial doc here, and onChange is read via onChangeRef inside the listener.
   useEffect(() => {
     if (!editorRef.current) return;
 
-    // Clean up previous editor
     if (viewRef.current) {
       viewRef.current.destroy();
     }
 
-    // Create new editor
     const state = EditorState.create({
       doc: content,
       extensions: [
@@ -124,15 +129,11 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
         getLanguageExtension(filePath),
         oneDark,
         fullHeightEditorTheme,
-        ...(onChange
-          ? [
-              EditorView.updateListener.of((update) => {
-                if (update.docChanged) {
-                  onChange(update.state.doc.toString());
-                }
-              }),
-            ]
-          : []),
+        EditorView.updateListener.of((update) => {
+          if (update.docChanged) {
+            onChangeRef.current?.(update.state.doc.toString());
+          }
+        }),
         EditorView.editable.of(!readOnly),
       ],
     });
@@ -147,7 +148,21 @@ const CodeEditor: React.FC<CodeEditorProps> = ({
     return () => {
       view.destroy();
     };
-  }, [filePath, content, onChange, readOnly]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filePath, readOnly]);
+
+  // Sync external content changes (AI streaming updates) into the editor
+  // without destroying and recreating it. If the editor already holds this
+  // content (because the user just typed it), the dispatch is skipped.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const currentDoc = view.state.doc.toString();
+    if (currentDoc === content) return;
+    view.dispatch({
+      changes: { from: 0, to: currentDoc.length, insert: content },
+    });
+  }, [content]);
 
   return (
     <div
