@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronDown, FolderKanban, LayoutGrid, LogOut, PanelsTopLeft, Search, Sparkles, User, Users, X } from 'lucide-react'
+import { ChevronDown, FolderKanban, LayoutGrid, Linkedin, LogOut, Mail, PanelsTopLeft, Search, Sparkles, User, Users, X } from 'lucide-react'
 import { useProjectStore } from '@/store/useProjectStore'
 import { useUserStore } from '@/store/useUserStore'
 import { useUserManagementStore } from '@/store/useUserManagementStore'
@@ -166,24 +166,48 @@ export default function DashboardSidebar() {
           </div>
         </div>
 
-        <button
-          type='button'
-          onClick={handleOpenProfile}
-          className='w-full rounded-[12px] border border-[#29292C] px-2.5 py-1.5 text-left transition hover:bg-white/[0.03]'
-        >
-          <div className='flex items-center gap-3'>
-            <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#232329] font-secondary text-sm text-white'>
-              {userInitial}
+        <div className='space-y-2'>
+          <div className='flex items-center justify-between gap-3 rounded-[12px] border border-[#29292C] px-2.5 py-1.5'>
+            <p className='font-secondary text-[11px] text-[#6f6f79]'>Contact developer</p>
+            <div className='flex items-center gap-2'>
+              <a
+                href='mailto:chandrsekharan.cs@gmail.com'
+                title='Email the developer'
+                className='flex h-6 w-6 items-center justify-center rounded-[6px] text-[#a3a3ac] transition hover:bg-white/[0.03] hover:text-white'
+              >
+                <Mail className='h-[15px] w-[15px]' strokeWidth={2} />
+              </a>
+              <a
+                href='https://in.linkedin.com/in/chandra-shekar-chevula-16a7b5234'
+                target='_blank'
+                rel='noopener noreferrer'
+                title='Connect on LinkedIn'
+                className='flex h-6 w-6 items-center justify-center rounded-[6px] text-[#a3a3ac] transition hover:bg-white/[0.03] hover:text-white'
+              >
+                <Linkedin className='h-[15px] w-[15px]' strokeWidth={2} />
+              </a>
             </div>
-            <div className='min-w-0 flex-1'>
-              <p className='truncate font-secondary text-[13px] text-[#a3a3ac]'>{userEmail}</p>
-            </div>
-            <span className='inline-flex items-center rounded-full bg-[#102417] px-2 py-0.5 font-secondary text-[11px] capitalize text-[#4ade80]'>
-              {userPlan}
-            </span>
-            <ChevronDown className='h-4 w-4 shrink-0 text-[#a3a3ac]' strokeWidth={2} />
           </div>
-        </button>
+
+          <button
+            type='button'
+            onClick={handleOpenProfile}
+            className='w-full rounded-[12px] border border-[#29292C] px-2.5 py-1.5 text-left transition hover:bg-white/[0.03]'
+          >
+            <div className='flex items-center gap-3'>
+              <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#232329] font-secondary text-sm text-white'>
+                {userInitial}
+              </div>
+              <div className='min-w-0 flex-1'>
+                <p className='truncate font-secondary text-[13px] text-[#a3a3ac]'>{userEmail}</p>
+              </div>
+              <span className='inline-flex items-center rounded-full bg-[#102417] px-2 py-0.5 font-secondary text-[11px] capitalize text-[#4ade80]'>
+                {userPlan}
+              </span>
+              <ChevronDown className='h-4 w-4 shrink-0 text-[#a3a3ac]' strokeWidth={2} />
+            </div>
+          </button>
+        </div>
       </aside>
 
       {isTemplatesOpen ? (
