@@ -33,6 +33,15 @@ const normalizeGeneratedFiles = (generatedFiles: any) => {
 };
 
 const handleChunk = (chunk: any) => {
+  if (chunk?.type === "error") {
+    return {
+      type: "chat",
+      kind: "error",
+      role: "assistant",
+      text: chunk.message || "Something went wrong. Please try again.",
+    };
+  }
+
   const { content } = chunk;
 
   if (content?.type === "text") {

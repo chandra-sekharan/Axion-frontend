@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { ArrowUp, ChevronsUpDown, Mic, Plus, SendHorizonal } from 'lucide-react'
+import { ArrowUp, ChevronsUpDown, Mic, Plus, SendHorizonal, Square } from 'lucide-react'
 import { Button } from '@/src/components/ui/button'
 import { useProjectStore } from '@/store/useProjectStore'
 import { useUserStore } from '@/store/useUserStore'
@@ -216,16 +216,22 @@ export default function PromptComposer({
                 type='button'
                 onClick={handleSubmit}
                 disabled={!prompt.trim() || isSubmitting}
-                className='flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60'
+                className={`flex h-9 w-9 items-center justify-center bg-white text-black transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60 ${
+                  isSubmitting ? 'rounded-lg' : 'rounded-full'
+                }`}
               >
-                <ArrowUp className='h-4 w-4' strokeWidth={2.5} />
+                {isSubmitting ? (
+                  <Square className='h-3.5 w-3.5' fill='currentColor' strokeWidth={0} />
+                ) : (
+                  <ArrowUp className='h-4 w-4' strokeWidth={2.5} />
+                )}
               </button>
             ) : (
               <Button
                 type='button'
                 onClick={handleSubmit}
                 disabled={!prompt.trim() || isSubmitting}
-                className='h-9 rounded-[14px] bg-[#404048] px-5 font-secondary text-sm text-white hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60'
+                className='h-9 rounded-[14px] bg-[#404048] px-5 font-secondary text-sm text-white disabled:cursor-not-allowed disabled:opacity-60'
               >
                 <SendHorizonal className='h-4 w-4' />
                 {isSubmitting ? 'Building...' : 'Build Now'}

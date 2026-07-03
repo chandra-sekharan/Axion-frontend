@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { Bot, Check, ListTodo, LoaderCircle, Sparkles } from "lucide-react";
+import { AlertCircle, Bot, Check, ListTodo, LoaderCircle, Sparkles } from "lucide-react";
 
 const AxionAvatar = () => (
   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-[#1c1c22]">
@@ -12,7 +12,8 @@ const AxionAvatar = () => (
 type ChatItem =
   | { type: "chat"; kind: "text"; role: "user" | "assistant"; text: string }
   | { type: "chat"; kind: "todos"; role: "user" | "assistant"; todos: any[] }
-  | { type: "chat"; kind: "agent-action"; role: "user" | "assistant"; text: string };
+  | { type: "chat"; kind: "agent-action"; role: "user" | "assistant"; text: string }
+  | { type: "chat"; kind: "error"; role: "user" | "assistant"; text: string };
 
 const normalizeTodo = (todo: any) => {
   if (typeof todo === "string") {
@@ -82,9 +83,7 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
             return (
               <div key={index} className="flex justify-end">
                 <div className="max-w-[82%] rounded-2xl rounded-br-sm border border-white/[0.08] bg-[#222226] px-3.5 py-2.5">
-                  {item.kind === "text" || item.kind === "agent-action" ? (
-                    <p className="whitespace-pre-wrap text-sm leading-[1.65] text-white/85">{item.text}</p>
-                  ) : (
+                  {item.kind === "todos" ? (
                     <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03]">
                       {item.todos.map((todo, idx) => {
                         const normalized = normalizeTodo(todo);
@@ -101,6 +100,8 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
                         );
                       })}
                     </div>
+                  ) : (
+                    <p className="whitespace-pre-wrap text-sm leading-[1.65] text-white/85">{item.text}</p>
                   )}
                 </div>
               </div>
@@ -108,6 +109,23 @@ const ChatArea = ({ messages = [], loading = false }: { messages?: ChatItem[]; l
           }
 
           if (item.type === "chat" && item.role === "assistant") {
+            if (item.kind === "error") {
+              return (
+                <div key={index} className="flex items-start gap-2.5">
+                  <AxionAvatar />
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-white/28">
+                      Axion
+                    </p>
+                    <div className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-3 text-sm text-red-100">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                      <p className="whitespace-pre-wrap leading-[1.6]">{item.text}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
             if (item.kind === "todos") {
               return (
                 <div key={index} className="flex items-start gap-2.5">
