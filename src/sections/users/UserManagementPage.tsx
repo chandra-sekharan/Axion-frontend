@@ -91,6 +91,7 @@ export default function UserManagementPage() {
   const [tab, setTab] = useState<'users' | 'models'>('users')
   const [searchText, setSearchText] = useState('')
   const [creditDrafts, setCreditDrafts] = useState<Record<string, CreditDraft>>({})
+  const [topUpAmounts, setTopUpAmounts] = useState<Record<string, string>>({})
   const [showCreateModel, setShowCreateModel] = useState(false)
   const [modelDraft, setModelDraft] = useState<ModelDraft>(emptyModelDraft)
   const [modelCreating, setModelCreating] = useState(false)
@@ -98,7 +99,7 @@ export default function UserManagementPage() {
   const { users, isLoading: usersLoading, error: usersError, getAllUsers, updateUser, deleteUser } =
     useUserManagementStore()
 
-  const { creditsByUserId, isLoading: creditsLoading, error: creditsError, getUserCredits, createUserCredits, updateUserCredits, resetUserCredits } =
+  const { creditsByUserId, isLoading: creditsLoading, error: creditsError, getUserCredits, createUserCredits, updateUserCredits, topUpUserCredits, resetUserCredits } =
     useCreditStore()
 
   const { models, isLoading: modelsLoading, getModels, createModel, deleteModel } = useModelStore()
@@ -163,6 +164,22 @@ export default function UserManagementPage() {
     creditsByUserId[userId]
       ? await updateUserCredits(userId, payload)
       : await createUserCredits(userId, payload)
+  }
+
+  const handleTopUpInput = (userId: string, value: string) => {
+    setTopUpAmounts((d) => ({ ...d, [userId]: value }))
+  }
+
+  const handleTopUp = async (user: ManagedUser) => {
+    const userId = getUserId(user)
+    const amount = toNumber(topUpAmounts[userId] || '0')
+    if (amount <= 0) return
+
+    if (!creditsByUserId[userId]) {
+      await createUserCredits(userId, { balanceCredits: 0, totalToppedUpCredits: 0, totalSpentCredits: 0 })
+    }
+    await topUpUserCredits(userId, amount)
+    setTopUpAmounts((d) => ({ ...d, [userId]: '' }))
   }
 
   const handleCreateModel = async () => {
@@ -317,13 +334,26 @@ export default function UserManagementPage() {
                           </td>
 
                           <td className="border-y border-[#29292C] bg-[#18181B] px-3 py-3">
-                            <input
-                              type="number"
-                              min="0"
-                              value={draft.totalToppedUpCredits}
-                              onChange={(e) => handleCreditInput(userId, 'totalToppedUpCredits', e.target.value)}
-                              className="h-9 w-24 rounded-lg border border-[#34343a] bg-[#202026] px-3 text-xs text-white outline-none focus:border-[#6d5dfc]"
-                            />
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="number"
+                                min="0"
+                                placeholder="Amount"
+                                value={topUpAmounts[userId] || ''}
+                                onChange={(e) => handleTopUpInput(userId, e.target.value)}
+                                className="h-9 w-20 rounded-lg border border-[#34343a] bg-[#202026] px-3 text-xs text-white outline-none focus:border-[#6d5dfc]"
+                              />
+                              <button
+                                onClick={() => handleTopUp(user)}
+                                title="Add to balance"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#6d5dfc] text-white transition hover:bg-[#7b6cff]"
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
+                            <p className="mt-1 text-[10px] text-[#8f8f9b]">
+                              Total: {draft.totalToppedUpCredits}
+                            </p>
                           </td>
 
                           <td className="border-y border-[#29292C] bg-[#18181B] px-3 py-3">

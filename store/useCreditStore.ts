@@ -32,6 +32,7 @@ type CreditState = {
   getUserCredits: (userId: string) => Promise<ApiResult<UserCredits>>
   createUserCredits: (userId: string, payload?: CreditPayload) => Promise<ApiResult<UserCredits>>
   updateUserCredits: (userId: string, payload: CreditPayload) => Promise<ApiResult<UserCredits>>
+  topUpUserCredits: (userId: string, amount: number) => Promise<ApiResult<UserCredits>>
   deleteUserCredits: (userId: string) => Promise<ApiResult<UserCredits>>
   resetUserCredits: (userId: string) => Promise<ApiResult<UserCredits>>
   clearUserCredits: () => void
@@ -169,6 +170,45 @@ export const useCreditStore = create<CreditState>((set) => ({
 
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to update credits"
+      snack(message, "error")
+      set({ error: message, isLoading: false })
+      return { success: false, data: null, message, status: 500 }
+    }
+  },
+
+  topUpUserCredits: async (userId, amount) => {
+    set({ isLoading: true, error: null })
+
+    try {
+      const res = await fetch(`${BASE}/${userId}/credits/topup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({ amount })
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        const message = getMessage(data, "Failed to top up credits")
+        snack(message, "error")
+        set({ error: message, isLoading: false })
+        return { success: false, data: null, message, status: res.status }
+      }
+
+      const credits = resolveCredits(data)
+      const message = "Credits topped up successfully"
+      snack(message, "success")
+
+      set((state) => ({
+        userCredits: credits,
+        creditsByUserId: { ...state.creditsByUserId, [userId]: credits },
+        isLoading: false
+      }))
+
+      return { success: true, data: credits, message, status: res.status }
+
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to top up credits"
       snack(message, "error")
       set({ error: message, isLoading: false })
       return { success: false, data: null, message, status: 500 }
