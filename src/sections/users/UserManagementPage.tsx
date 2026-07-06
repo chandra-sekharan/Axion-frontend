@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
@@ -110,13 +110,16 @@ export default function UserManagementPage() {
     if (tab === 'models') void getModels()
   }, [tab, getModels])
 
+  const requestedCreditIds = useRef(new Set<string>())
+
   useEffect(() => {
     users.forEach((user) => {
       const id = getUserId(user)
-      if (!id || creditsByUserId[id]) return
+      if (!id || requestedCreditIds.current.has(id)) return
+      requestedCreditIds.current.add(id)
       void getUserCredits(id)
     })
-  }, [creditsByUserId, getUserCredits, users])
+  }, [users, getUserCredits])
 
   useEffect(() => {
     const next: Record<string, CreditDraft> = {}
@@ -153,6 +156,11 @@ export default function UserManagementPage() {
     }))
   }
 
+  const hasCreditRecord = (userId: string) => {
+    const credits = creditsByUserId[userId]
+    return Boolean(credits) && !credits._notFound
+  }
+
   const handleSaveCredits = async (user: ManagedUser) => {
     const userId = getUserId(user)
     const draft = creditDrafts[userId] || getCreditDraft()
@@ -161,7 +169,7 @@ export default function UserManagementPage() {
       totalToppedUpCredits: toNumber(draft.totalToppedUpCredits),
       totalSpentCredits: toNumber(draft.totalSpentCredits)
     }
-    creditsByUserId[userId]
+    hasCreditRecord(userId)
       ? await updateUserCredits(userId, payload)
       : await createUserCredits(userId, payload)
   }
@@ -175,7 +183,7 @@ export default function UserManagementPage() {
     const amount = toNumber(topUpAmounts[userId] || '0')
     if (amount <= 0) return
 
-    if (!creditsByUserId[userId]) {
+    if (!hasCreditRecord(userId)) {
       await createUserCredits(userId, { balanceCredits: 0, totalToppedUpCredits: 0, totalSpentCredits: 0 })
     }
     await topUpUserCredits(userId, amount)

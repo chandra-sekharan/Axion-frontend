@@ -78,6 +78,16 @@ export const useCreditStore = create<CreditState>((set) => ({
 
       if (!res.ok) {
         const message = getMessage(data, "Failed to fetch credits")
+
+        if (res.status === 404) {
+          const fallback = normalizeCredits({ userId, balanceCredits: 0, totalToppedUpCredits: 0, totalSpentCredits: 0, _notFound: true })
+          set((state) => ({
+            creditsByUserId: { ...state.creditsByUserId, [userId]: fallback },
+            isLoading: false
+          }))
+          return { success: false, data: fallback, message, status: res.status }
+        }
+
         set({ error: message, isLoading: false })
         return { success: false, data: null, message, status: res.status }
       }
