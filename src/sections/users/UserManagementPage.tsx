@@ -104,11 +104,15 @@ export default function UserManagementPage() {
 
   const { models, isLoading: modelsLoading, getModels, createModel, deleteModel } = useModelStore()
 
-  useEffect(() => { void getAllUsers() }, [getAllUsers])
+  useEffect(() => {
+    if (!hydrated) return
+    void getAllUsers()
+  }, [hydrated, getAllUsers])
 
   useEffect(() => {
+    if (!hydrated) return
     if (tab === 'models') void getModels()
-  }, [tab, getModels])
+  }, [hydrated, tab, getModels])
 
   const requestedCreditIds = useRef(new Set<string>())
 
