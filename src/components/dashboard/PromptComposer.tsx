@@ -144,8 +144,8 @@ export default function PromptComposer({
       return
     }
 
-    await onSubmit?.(trimmedPrompt, activeModel)
     setPrompt('')
+    await onSubmit?.(trimmedPrompt, activeModel)
   }
 
   const handleKeyDown = async (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
