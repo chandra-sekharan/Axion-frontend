@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { ArrowUpRight, RefreshCw } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowUpRight, LoaderCircle, RefreshCw } from "lucide-react";
 
 export type PreviewItem = {
   type: "iframe";
@@ -19,6 +19,11 @@ interface PreviewSectionProps {
 const PreviewSection: React.FC<PreviewSectionProps> = ({ item, projectName }) => {
   const previewUrl = item?.url ?? "";
   const [iframeKey, setIframeKey] = useState(0);
+  const [isPreviewLoading, setIsPreviewLoading] = useState(true);
+
+  useEffect(() => {
+    setIsPreviewLoading(true);
+  }, [previewUrl, iframeKey]);
 
   const handleRefresh = () => {
     if (!previewUrl) return;
@@ -78,11 +83,20 @@ const PreviewSection: React.FC<PreviewSectionProps> = ({ item, projectName }) =>
 
       <div className="min-h-0 flex-1 p-2">
         {previewUrl ? (
-          <div className="h-full overflow-hidden rounded-[14px] border border-[#28282A] bg-black">
+          <div className="relative h-full overflow-hidden rounded-[14px] border border-[#28282A] bg-black">
+            {isPreviewLoading && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#111217]">
+                <div className="flex flex-col items-center gap-3">
+                  <LoaderCircle size={22} className="animate-spin text-white/45" />
+                  <p className="text-xs text-white/35">Loading preview...</p>
+                </div>
+              </div>
+            )}
             <iframe
               key={iframeKey}
               src={previewUrl}
               title="Project preview"
+              onLoad={() => setIsPreviewLoading(false)}
               className="h-full w-full bg-white"
             />
           </div>

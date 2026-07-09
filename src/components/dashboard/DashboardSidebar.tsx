@@ -39,8 +39,7 @@ export default function DashboardSidebar() {
   const balanceCredits = userCredits?.balanceCredits ?? userCredits?.remainingCredits ?? 0
   const totalToppedUpCredits = userCredits?.totalToppedUpCredits ?? userCredits?.credits ?? 0
   const totalSpentCredits = userCredits?.totalSpentCredits ?? userCredits?.usedCredits ?? 0
-  const remainingCredits = Math.max(balanceCredits - totalSpentCredits, 0)
-  
+
 
 
 
@@ -282,8 +281,7 @@ export default function DashboardSidebar() {
                 <div className='grid grid-cols-2 gap-3'>
                   <CreditBox label='Balance' value={balanceCredits} />
                   <CreditBox label='Top Up' value={totalToppedUpCredits} />
-                  <CreditBox label='Used' value={totalSpentCredits} />
-                  <CreditBox label='Remaining' value={remainingCredits} />
+                  <CreditBox label='Used' value={totalSpentCredits} className='col-span-2' />
                 </div>
               </div>
 
@@ -316,9 +314,9 @@ function ProfileRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-function CreditBox({ label, value }: { label: string; value: number }) {
+function CreditBox({ label, value, className = '' }: { label: string; value: number; className?: string }) {
   return (
-    <div className='rounded-[8px] bg-[#202026] p-3'>
+    <div className={`rounded-[8px] bg-[#202026] p-3 ${className}`}>
       <p className='font-secondary text-[11px] text-[#8f8f9b]'>{label}</p>
       <p className='mt-1 font-secondary text-lg font-semibold text-white'>{value}</p>
     </div>
