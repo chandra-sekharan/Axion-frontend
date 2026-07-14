@@ -10,6 +10,9 @@ const inter = Inter({subsets:['latin'],variable:'--font-secondary'});
 export const metadata: Metadata = {
   title: 'Axion AI',
   description: 'Production-ready AI web application',
+  icons: {
+    icon: '/logo.png',
+  },
 }
 
 export default function RootLayout({
